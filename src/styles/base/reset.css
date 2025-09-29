@@ -1,5 +1,5 @@
 :root {
-  --primary: #05567b;
+  --primary: #118dda;
   --primary-dark: #063a57;
   --accent: #a7cbef;
   --bg: #a8c3fa;
@@ -10,20 +10,20 @@
   --warning: #f38524;
   
   /* Novas cores de background com gradiente */
-  --bg-gradient-start: #d5d5d5;
-  --bg-gradient-end: #6f8283;
-  --bg-gradient: linear-gradient(to right, var(--bg-gradient-start), var(--bg-gradient-end));
+  --bg-gradient-start: #99c7c9;   
+  --bg-gradient-end: #2546be;
+  --bg-gradient:linear-gradient(to right, var(--bg-gradient-start), var(--bg-gradient-end));
 }
 
 
 
-:dark {
+.dark {
   --primary: #05567b;
   --primary-dark: #063a57;
   --accent: #38332f;
   --bg: #0b0b0b;
-  --text: #07050f;
-  --muted: #05021b;
+  --text: #8f9299;
+  --muted: #cbd5e1;
   --success: #07880e;
   --danger: #e71008;
   --warning: #f38524;

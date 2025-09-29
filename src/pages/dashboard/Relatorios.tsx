@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Header, PageHeader } from '../../components/layout';
+import React, { useState, useEffect } from 'react';
+import { Header, Sidebar } from '../../components/layout';
 import { SummaryCard, FilterCard } from '../../components/cards';
 import { Card, CardContent, Button, FormControl, InputLabel, Select, MenuItem } from '@mui/material';
 import { FaChartLine, FaEye, FaFilter, FaIndustry, FaChartBar, FaChartPie, FaCog, FaPrint, FaShare, FaFileExport } from 'react-icons/fa';
@@ -34,6 +34,16 @@ type MaintenanceData = {
 type ReportData = ProductionData | EfficiencyData | QualityData | MaintenanceData;
 
 const Relatorios: React.FC = () => {
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem("theme");
+      if (saved) return saved === "dark";
+      return window.matchMedia("(prefers-color-scheme: dark)").matches;
+    } catch {
+      return false;
+    }
+  });
   const [selectedReport, setSelectedReport] = useState('producao');
   const [dateRange, setDateRange] = useState('7d');
   const [department, setDepartment] = useState('todos');
@@ -117,6 +127,35 @@ const Relatorios: React.FC = () => {
     console.log(`Exportando relatório em ${format}`);
   };
 
+  // Sincronizar com o tema do Header
+  useEffect(() => {
+    const checkTheme = () => {
+      const isDark = document.documentElement.classList.contains('dark');
+      setIsDarkMode(isDark);
+    };
+
+    // Verificar tema inicial
+    checkTheme();
+
+    // Observar mudanças no tema
+    const observer = new MutationObserver(checkTheme);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class']
+    });
+
+    // Também escutar mudanças no localStorage
+    const handleStorageChange = () => {
+      checkTheme();
+    };
+    window.addEventListener('storage', handleStorageChange);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('storage', handleStorageChange);
+    };
+  }, []);
+
   const getReportTitle = () => {
     switch (selectedReport) {
       case 'producao': return 'Relatório de Produção';
@@ -138,26 +177,49 @@ const Relatorios: React.FC = () => {
   };
 
   return (
-    <div className="w-screen min-h-screen flex flex-col bg-white">
+    <div className="w-screen min-h-screen" style={{ background: 'var(--bg-gradient)' }}>
       <Header />
-      <main className="flex-1 w-full px-4 md:px-10 py-8 flex flex-col items-center bg-gradient-to-br from-[var(--bg)] via-[var(--accent)] to-[var(--primary)/10] fade-in">
-        <div className="w-full max-w-7xl">
-          <PageHeader 
-            title="Relatórios"
-            subtitle="Análise detalhada de dados e performance"
-          />
+      <Sidebar 
+        isCollapsed={sidebarCollapsed} 
+        onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
+      />
+      <main className={`transition-all duration-300 pt-16 ${
+        sidebarCollapsed ? 'ml-16' : 'ml-64'
+      }`}>
+        <div className="p-6 min-h-screen" style={{ background: 'var(--bg-gradient)' }}>
+          {/* Monday.com Style Header */}
+          <div className={`rounded-2xl shadow-sm border p-8 mb-8 ${
+            isDarkMode ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"
+          }`}>
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className={`text-3xl font-bold mb-2 ${
+                  isDarkMode ? "text-white" : "text-gray-900"
+                }`}>Relatórios</h1>
+                <p className={`text-base ${
+                  isDarkMode ? "text-gray-400" : "text-gray-600"
+                }`}>Análise detalhada de dados e performance</p>
+              </div>
+            </div>
+          </div>
 
-          <FilterCard title="Filtros e Controles">
+          {/* Filtros */}
+          <div className={`rounded-2xl shadow-sm border p-8 mb-8 hover:shadow-lg transition-all duration-300 ${
+            isDarkMode ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"
+          }`}>
+            <h3 className={`text-xl font-bold mb-6 ${
+              isDarkMode ? "text-white" : "text-gray-900"
+            }`}>Filtros e Controles</h3>
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               <FormControl fullWidth>
-                <InputLabel sx={{ color: 'var(--muted)' }}>Tipo de Relatório</InputLabel>
+                <InputLabel sx={{ color: isDarkMode ? 'rgba(255, 255, 255, 0.7)' : 'var(--muted)' }}>Tipo de Relatório</InputLabel>
                 <Select
                   value={selectedReport}
                   onChange={(e) => setSelectedReport(e.target.value)}
                   label="Tipo de Relatório"
                   sx={{
                     '& .MuiOutlinedInput-root': {
-                      backgroundColor: 'white',
+                      backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'white',
                       '&:hover': {
                         '& .MuiOutlinedInput-notchedOutline': {
                           borderColor: 'var(--primary)',
@@ -174,14 +236,14 @@ const Relatorios: React.FC = () => {
               </FormControl>
 
               <FormControl fullWidth>
-                <InputLabel sx={{ color: 'var(--muted)' }}>Período</InputLabel>
+                <InputLabel sx={{ color: isDarkMode ? 'rgba(255, 255, 255, 0.7)' : 'var(--muted)' }}>Período</InputLabel>
                 <Select
                   value={dateRange}
                   onChange={(e) => setDateRange(e.target.value)}
                   label="Período"
                   sx={{
                     '& .MuiOutlinedInput-root': {
-                      backgroundColor: 'white',
+                      backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'white',
                       '&:hover': {
                         '& .MuiOutlinedInput-notchedOutline': {
                           borderColor: 'var(--primary)',
@@ -198,14 +260,14 @@ const Relatorios: React.FC = () => {
               </FormControl>
 
               <FormControl fullWidth>
-                <InputLabel sx={{ color: 'var(--muted)' }}>Departamento</InputLabel>
+                <InputLabel sx={{ color: isDarkMode ? 'rgba(255, 255, 255, 0.7)' : 'var(--muted)' }}>Departamento</InputLabel>
                 <Select
                   value={department}
                   onChange={(e) => setDepartment(e.target.value)}
                   label="Departamento"
                   sx={{
                     '& .MuiOutlinedInput-root': {
-                      backgroundColor: 'white',
+                      backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'white',
                       '&:hover': {
                         '& .MuiOutlinedInput-notchedOutline': {
                           borderColor: 'var(--primary)',
@@ -228,6 +290,10 @@ const Relatorios: React.FC = () => {
                   startIcon={<FaFilter />}
                   sx={{
                     backgroundColor: 'var(--primary)',
+                    fontSize: '0.875rem',
+                    textTransform: 'none',
+                    py: 2,
+                    borderRadius: '12px',
                     '&:hover': {
                       backgroundColor: 'var(--primary-dark)',
                     },
@@ -239,155 +305,240 @@ const Relatorios: React.FC = () => {
                 </Button>
               </div>
             </div>
-          </FilterCard>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-            <SummaryCard
-              title="Produção Total"
-              value="2.450"
-              icon={<FaIndustry />}
-              color="blue"
-              trend={{ value: "+5.2% vs mês anterior", direction: "up" }}
-            />
-
-            <SummaryCard
-              title="Eficiência"
-              value="94.2%"
-              icon={<FaChartLine />}
-              color="green"
-              trend={{ value: "+2.1% vs mês anterior", direction: "up" }}
-            />
-
-            <SummaryCard
-              title="Qualidade"
-              value="98.5%"
-              icon={<FaChartPie />}
-              color="yellow"
-              trend={{ value: "+0.8% vs mês anterior", direction: "up" }}
-            />
-
-            <SummaryCard
-              title="Tempo Ativo"
-              value="92.3%"
-              icon={<FaCog />}
-              color="purple"
-              trend={{ value: "-1.2% vs mês anterior", direction: "down" }}
-            />
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* KPI Cards Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-8">
+            <div className={`rounded-2xl shadow-sm border-2 p-8 hover:shadow-lg transition-all duration-300 ${
+              isDarkMode ? "bg-gray-800" : "bg-white"
+            }`} style={{
+              borderColor: isDarkMode ? '#3b82f6' : '#3b82f6'
+            }}>
+              <div className="flex items-start justify-between mb-6">
+                <div className="flex-1">
+                  <p className={`text-sm font-semibold mb-3 uppercase tracking-wide ${
+                    isDarkMode ? "text-gray-400" : "text-gray-600"
+                  }`}>Produção Total</p>
+                  <p className={`text-4xl font-bold mb-3 ${
+                    isDarkMode ? "text-white" : "text-gray-900"
+                  }`}>2.450</p>
+                  <div className="flex items-center gap-2 text-sm text-green-600 font-medium">
+                    <span>+5.2% vs mês anterior</span>
+                  </div>
+                </div>
+                <div className={`w-16 h-16 rounded-2xl flex items-center justify-center ${
+                  isDarkMode ? "bg-blue-900/30" : "bg-blue-100"
+                }`}>
+                  <FaIndustry className={`text-2xl ${
+                    isDarkMode ? "text-blue-400" : "text-blue-600"
+                  }`} />
+                </div>
+              </div>
+            </div>
+
+            <div className={`rounded-2xl shadow-sm border-2 p-8 hover:shadow-lg transition-all duration-300 ${
+              isDarkMode ? "bg-gray-800" : "bg-white"
+            }`} style={{
+              borderColor: isDarkMode ? '#10b981' : '#10b981'
+            }}>
+              <div className="flex items-start justify-between mb-6">
+                <div className="flex-1">
+                  <p className={`text-sm font-semibold mb-3 uppercase tracking-wide ${
+                    isDarkMode ? "text-gray-400" : "text-gray-600"
+                  }`}>Eficiência</p>
+                  <p className={`text-4xl font-bold mb-3 ${
+                    isDarkMode ? "text-white" : "text-gray-900"
+                  }`}>94.2%</p>
+                  <div className="flex items-center gap-2 text-sm text-green-600 font-medium">
+                    <span>+2.1% vs mês anterior</span>
+                  </div>
+                </div>
+                <div className={`w-16 h-16 rounded-2xl flex items-center justify-center ${
+                  isDarkMode ? "bg-green-900/30" : "bg-green-100"
+                }`}>
+                  <FaChartLine className={`text-2xl ${
+                    isDarkMode ? "text-green-400" : "text-green-600"
+                  }`} />
+                </div>
+              </div>
+            </div>
+
+            <div className={`rounded-2xl shadow-sm border-2 p-8 hover:shadow-lg transition-all duration-300 ${
+              isDarkMode ? "bg-gray-800" : "bg-white"
+            }`} style={{
+              borderColor: isDarkMode ? '#eab308' : '#eab308'
+            }}>
+              <div className="flex items-start justify-between mb-6">
+                <div className="flex-1">
+                  <p className={`text-sm font-semibold mb-3 uppercase tracking-wide ${
+                    isDarkMode ? "text-gray-400" : "text-gray-600"
+                  }`}>Qualidade</p>
+                  <p className={`text-4xl font-bold mb-3 ${
+                    isDarkMode ? "text-white" : "text-gray-900"
+                  }`}>98.5%</p>
+                  <div className="flex items-center gap-2 text-sm text-green-600 font-medium">
+                    <span>+0.8% vs mês anterior</span>
+                  </div>
+                </div>
+                <div className={`w-16 h-16 rounded-2xl flex items-center justify-center ${
+                  isDarkMode ? "bg-yellow-900/30" : "bg-yellow-100"
+                }`}>
+                  <FaChartPie className={`text-2xl ${
+                    isDarkMode ? "text-yellow-400" : "text-yellow-600"
+                  }`} />
+                </div>
+              </div>
+            </div>
+
+            <div className={`rounded-2xl shadow-sm border-2 p-8 hover:shadow-lg transition-all duration-300 ${
+              isDarkMode ? "bg-gray-800" : "bg-white"
+            }`} style={{
+              borderColor: isDarkMode ? '#8b5cf6' : '#8b5cf6'
+            }}>
+              <div className="flex items-start justify-between mb-6">
+                <div className="flex-1">
+                  <p className={`text-sm font-semibold mb-3 uppercase tracking-wide ${
+                    isDarkMode ? "text-gray-400" : "text-gray-600"
+                  }`}>Tempo Ativo</p>
+                  <p className={`text-4xl font-bold mb-3 ${
+                    isDarkMode ? "text-white" : "text-gray-900"
+                  }`}>92.3%</p>
+                  <div className="flex items-center gap-2 text-sm text-red-600 font-medium">
+                    <span>-1.2% vs mês anterior</span>
+                  </div>
+                </div>
+                <div className={`w-16 h-16 rounded-2xl flex items-center justify-center ${
+                  isDarkMode ? "bg-purple-900/30" : "bg-purple-100"
+                }`}>
+                  <FaCog className={`text-2xl ${
+                    isDarkMode ? "text-purple-400" : "text-purple-600"
+                  }`} />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             <div className="lg:col-span-2">
-              <Card className="shadow-lg border-0 bg-gradient-to-br from-white to-[var(--accent)]">
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between mb-6">
+              <div className={`rounded-2xl shadow-sm border p-8 ${
+                isDarkMode ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"
+              }`}>
+                <div className="flex items-center justify-between mb-8">
                     <div>
-                      <div className="flex items-center gap-2 mb-2">
-                        <FaChartBar className="text-[var(--primary)] text-xl" />
-                        <h2 className="text-xl font-semibold text-[var(--primary)]">{getReportTitle()}</h2>
+                    <div className="flex items-center gap-3 mb-3">
+                      <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${
+                        isDarkMode ? "bg-blue-900/30" : "bg-blue-100"
+                      }`}>
+                        <FaChartBar className={`text-2xl ${
+                          isDarkMode ? "text-blue-400" : "text-blue-600"
+                        }`} />
                       </div>
-                      <p className="text-sm text-[var(--muted)]">{getReportDescription()}</p>
+                      <h2 className={`text-3xl font-bold ${
+                        isDarkMode ? "text-white" : "text-gray-900"
+                      }`}>{getReportTitle()}</h2>
                     </div>
-                    <div className="flex gap-2">
+                    <p className={`text-lg ${
+                      isDarkMode ? "text-gray-400" : "text-gray-600"
+                    }`}>{getReportDescription()}</p>
+                  </div>
+                  <div className="flex gap-3">
                       <Button
                         variant="outlined"
                         startIcon={<FaEye />}
-                        size="small"
-                        sx={{
-                          color: 'var(--primary)',
-                          borderColor: 'var(--primary)',
-                          '&:hover': {
-                            backgroundColor: 'var(--primary)',
-                            color: 'white',
-                            borderColor: 'var(--primary)',
-                          },
-                        }}
+                      className={`rounded-xl px-6 py-3 font-semibold ${
+                        isDarkMode 
+                          ? "border-blue-500 text-blue-400 hover:bg-blue-500 hover:text-white" 
+                          : "border-blue-500 text-blue-600 hover:bg-blue-500 hover:text-white"
+                      }`}
                       >
                         Visualizar
                       </Button>
                       <Button
                         variant="outlined"
                         startIcon={<FaPrint />}
-                        size="small"
-                        sx={{
-                          color: 'var(--primary)',
-                          borderColor: 'var(--primary)',
-                          '&:hover': {
-                            backgroundColor: 'var(--primary)',
-                            color: 'white',
-                            borderColor: 'var(--primary)',
-                          },
-                        }}
+                      className={`rounded-xl px-6 py-3 font-semibold ${
+                        isDarkMode 
+                          ? "border-green-500 text-green-400 hover:bg-green-500 hover:text-white" 
+                          : "border-green-500 text-green-600 hover:bg-green-500 hover:text-white"
+                      }`}
                       >
                         Imprimir
                       </Button>
                       <Button
                         variant="outlined"
                         startIcon={<FaShare />}
-                        size="small"
-                        sx={{
-                          color: 'var(--primary)',
-                          borderColor: 'var(--primary)',
-                          '&:hover': {
-                            backgroundColor: 'var(--primary)',
-                            color: 'white',
-                            borderColor: 'var(--primary)',
-                          },
-                        }}
+                      className={`rounded-xl px-6 py-3 font-semibold ${
+                        isDarkMode 
+                          ? "border-purple-500 text-purple-400 hover:bg-purple-500 hover:text-white" 
+                          : "border-purple-500 text-purple-600 hover:bg-purple-500 hover:text-white"
+                      }`}
                       >
                         Compartilhar
                       </Button>
                     </div>
                   </div>
 
-                  <div className="bg-gradient-to-br from-[var(--accent)] to-white rounded-xl p-8 h-80 flex items-center justify-center border border-gray-100">
+                <div className={`rounded-2xl p-8 shadow-sm ${
+                  isDarkMode ? "bg-gray-700" : "bg-gray-50"
+                }`}>
+                  <div className="h-80 flex items-center justify-center border-2 border-dashed border-gray-300 rounded-2xl">
                     <div className="text-center">
-                      <div className="w-20 h-20 bg-[var(--primary)] rounded-full flex items-center justify-center mx-auto mb-6">
-                        <FaChartBar className="text-white text-3xl" />
+                      <div className={`w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6 ${
+                        isDarkMode ? "bg-blue-900/30" : "bg-blue-100"
+                      }`}>
+                        <FaChartBar className={`text-3xl ${
+                          isDarkMode ? "text-blue-400" : "text-blue-600"
+                        }`} />
                       </div>
-                      <h3 className="text-xl font-semibold text-[var(--text)] mb-3">Gráfico de {getReportTitle()}</h3>
-                      <p className="text-sm text-[var(--muted)] mb-4">Visualização interativa dos dados</p>
-                      <div className="flex items-center justify-center gap-4 text-xs text-[var(--muted)]">
-                        <div className="flex items-center gap-1">
-                          <div className="w-3 h-3 bg-[var(--primary)] rounded-full"></div>
-                          <span>Dados Reais</span>
+                      <h3 className={`text-2xl font-bold mb-3 ${
+                        isDarkMode ? "text-white" : "text-gray-900"
+                      }`}>Gráfico de {getReportTitle()}</h3>
+                      <p className={`text-lg mb-6 ${
+                        isDarkMode ? "text-gray-400" : "text-gray-600"
+                      }`}>Visualização interativa dos dados</p>
+                      <div className="flex items-center justify-center gap-6 text-sm">
+                        <div className="flex items-center gap-2">
+                          <div className="w-4 h-4 bg-blue-500 rounded-full"></div>
+                          <span className={isDarkMode ? "text-gray-300" : "text-gray-600"}>Dados Reais</span>
                         </div>
-                        <div className="flex items-center gap-1">
-                          <div className="w-3 h-3 bg-[var(--accent)] rounded-full"></div>
-                          <span>Projeções</span>
+                        <div className="flex items-center gap-2">
+                          <div className="w-4 h-4 bg-gray-400 rounded-full"></div>
+                          <span className={isDarkMode ? "text-gray-300" : "text-gray-600"}>Projeções</span>
                         </div>
                       </div>
                     </div>
                   </div>
-                </CardContent>
-              </Card>
+                </div>
+              </div>
             </div>
 
-            <div className="space-y-6">
-              <Card className="shadow-lg border-0 bg-gradient-to-br from-[var(--accent)] to-white">
-                <CardContent className="p-6">
-                  <h3 className="text-lg font-semibold text-[var(--primary)] mb-4 flex items-center gap-2">
-                    <FaFileExport className="text-[var(--primary)]" />
+            <div className="space-y-8">
+              <div className={`rounded-2xl shadow-sm border p-8 ${
+                isDarkMode ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"
+              }`}>
+                <h3 className={`text-2xl font-bold mb-8 flex items-center gap-3 ${
+                  isDarkMode ? "text-white" : "text-gray-900"
+                }`}>
+                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${
+                    isDarkMode ? "bg-orange-900/30" : "bg-orange-100"
+                  }`}>
+                    <FaFileExport className={`text-2xl ${
+                      isDarkMode ? "text-orange-400" : "text-orange-600"
+                    }`} />
+                  </div>
                     Exportar Relatório
                   </h3>
-                  <div className="space-y-3">
+                <div className="space-y-4">
                     <Button
                       variant="outlined"
                       startIcon={<FaFileExport />}
                       fullWidth
                       onClick={() => handleExport('pdf')}
-                      sx={{
-                        color: 'var(--primary)',
-                        borderColor: 'var(--primary)',
-                        backgroundColor: 'white',
-                        '&:hover': {
-                          backgroundColor: 'var(--primary)',
-                          color: 'white',
-                          borderColor: 'var(--primary)',
-                          transform: 'translateY(-1px)',
-                          boxShadow: '0 4px 12px rgba(243,130,32,0.3)',
-                        },
-                        transition: 'all 0.2s ease',
-                      }}
+                    className={`rounded-xl py-4 font-semibold ${
+                      isDarkMode 
+                        ? "border-red-500 text-red-400 hover:bg-red-500 hover:text-white" 
+                        : "border-red-500 text-red-600 hover:bg-red-500 hover:text-white"
+                    }`}
                     >
                       Exportar PDF
                     </Button>
@@ -396,19 +547,11 @@ const Relatorios: React.FC = () => {
                       startIcon={<FaFileExport />}
                       fullWidth
                       onClick={() => handleExport('excel')}
-                      sx={{
-                        color: 'var(--primary)',
-                        borderColor: 'var(--primary)',
-                        backgroundColor: 'white',
-                        '&:hover': {
-                          backgroundColor: 'var(--primary)',
-                          color: 'white',
-                          borderColor: 'var(--primary)',
-                          transform: 'translateY(-1px)',
-                          boxShadow: '0 4px 12px rgba(243,130,32,0.3)',
-                        },
-                        transition: 'all 0.2s ease',
-                      }}
+                    className={`rounded-xl py-4 font-semibold ${
+                      isDarkMode 
+                        ? "border-green-500 text-green-400 hover:bg-green-500 hover:text-white" 
+                        : "border-green-500 text-green-600 hover:bg-green-500 hover:text-white"
+                    }`}
                     >
                       Exportar Excel
                     </Button>
@@ -417,56 +560,65 @@ const Relatorios: React.FC = () => {
                       startIcon={<FaFileExport />}
                       fullWidth
                       onClick={() => handleExport('csv')}
-                      sx={{
-                        color: 'var(--primary)',
-                        borderColor: 'var(--primary)',
-                        backgroundColor: 'white',
-                        '&:hover': {
-                          backgroundColor: 'var(--primary)',
-                          color: 'white',
-                          borderColor: 'var(--primary)',
-                          transform: 'translateY(-1px)',
-                          boxShadow: '0 4px 12px rgba(243,130,32,0.3)',
-                        },
-                        transition: 'all 0.2s ease',
-                      }}
+                    className={`rounded-xl py-4 font-semibold ${
+                      isDarkMode 
+                        ? "border-blue-500 text-blue-400 hover:bg-blue-500 hover:text-white" 
+                        : "border-blue-500 text-blue-600 hover:bg-blue-500 hover:text-white"
+                    }`}
                     >
                       Exportar CSV
                     </Button>
-                  </div>
-                </CardContent>
-              </Card>
+                </div>
+              </div>
 
-              <Card className="shadow-lg border-0 bg-gradient-to-br from-white to-[var(--accent)]">
-                <CardContent className="p-6">
-                  <h3 className="text-lg font-semibold text-[var(--primary)] mb-4 flex items-center gap-2">
-                    <FaChartLine className="text-[var(--primary)]" />
+              <div className={`rounded-2xl shadow-sm border p-8 ${
+                isDarkMode ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"
+              }`}>
+                <h3 className={`text-2xl font-bold mb-8 flex items-center gap-3 ${
+                  isDarkMode ? "text-white" : "text-gray-900"
+                }`}>
+                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${
+                    isDarkMode ? "bg-green-900/30" : "bg-green-100"
+                  }`}>
+                    <FaChartLine className={`text-2xl ${
+                      isDarkMode ? "text-green-400" : "text-green-600"
+                    }`} />
+                  </div>
                     Dados Rápidos
                   </h3>
-                  <div className="space-y-4">
+                <div className="space-y-6">
                     {getReportData().slice(0, 3).map((item: ReportData, index) => (
-                      <div key={index} className="flex items-center justify-between p-4 bg-white rounded-lg border border-gray-100 hover:shadow-md transition-all duration-200 cursor-pointer">
+                    <div key={index} className={`flex items-center justify-between p-6 rounded-2xl shadow-sm hover:shadow-lg transition-all duration-300 cursor-pointer ${
+                      isDarkMode ? "bg-gray-700 hover:bg-gray-600" : "bg-gray-50 hover:bg-gray-100"
+                    }`}>
                         <div>
-                          <p className="text-sm font-medium text-[var(--text)]">
+                        <p className={`text-lg font-semibold mb-2 ${
+                          isDarkMode ? "text-white" : "text-gray-900"
+                        }`}>
                             {getItemDisplayName(item)}
                           </p>
-                          <p className="text-xs text-[var(--muted)]">
+                        <p className={`text-sm ${
+                          isDarkMode ? "text-gray-400" : "text-gray-600"
+                        }`}>
                             {getItemDescription(item)}
                           </p>
                         </div>
                         <div className="text-right">
-                          <p className="text-sm font-bold text-[var(--primary)]">
+                        <p className={`text-2xl font-bold ${
+                          isDarkMode ? "text-blue-400" : "text-blue-600"
+                        }`}>
                             {getItemValue(item)}
                           </p>
-                          <p className="text-xs text-[var(--muted)]">
+                        <p className={`text-sm ${
+                          isDarkMode ? "text-gray-400" : "text-gray-600"
+                        }`}>
                             {getItemSubValue(item)}
                           </p>
                         </div>
                       </div>
                     ))}
                   </div>
-                </CardContent>
-              </Card>
+              </div>
             </div>
           </div>
         </div>

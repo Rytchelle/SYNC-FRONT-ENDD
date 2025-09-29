@@ -4,23 +4,25 @@ import type React from "react"
 import { useState, useEffect, useRef } from "react"
 import { Link } from "react-router-dom"
 
+const getInitialTheme = (): boolean => {
+  try {
+    const saved = localStorage.getItem("theme")
+    if (saved) return saved === "dark"
+    return window.matchMedia("(prefers-color-scheme: dark)").matches
+  } catch {
+    return false
+  }
+}
+
 const AuthenticatedHeader: React.FC = () => {
   const [showNotifications, setShowNotifications] = useState(false)
   const [selectedNotification, setSelectedNotification] = useState<any>(null)
   const [showNotificationDetails, setShowNotificationDetails] = useState(false)
-  const [isDarkMode, setIsDarkMode] = useState(false)
+  const [isDarkMode, setIsDarkMode] = useState<boolean>(getInitialTheme)
   const notificationRef = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
-    const savedTheme = localStorage.getItem("theme")
-    if (savedTheme) {
-      setIsDarkMode(savedTheme === "dark")
-    } else {
-      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
-      setIsDarkMode(prefersDark)
-    }
-  }, [])
-
+  // Remove o efeito inicial que sobrescrevia o estado
+  // Aplica/Salva tema sempre que isDarkMode muda
   useEffect(() => {
     if (isDarkMode) {
       document.documentElement.classList.add("dark")
@@ -32,7 +34,7 @@ const AuthenticatedHeader: React.FC = () => {
   }, [isDarkMode])
 
   const toggleTheme = () => {
-    setIsDarkMode(!isDarkMode)
+    setIsDarkMode((prev) => !prev)
   }
 
   useEffect(() => {
@@ -118,7 +120,7 @@ const AuthenticatedHeader: React.FC = () => {
 
   return (
     <header
-      className={`flex items-center justify-between ${isDarkMode ? "bg-gray-900 border-gray-700" : "bg-[var(--primary)] border-[#f4ede7]"} border-b px-4 md:px-10 py-3 w-full transition-colors duration-300`}
+      className={`fixed top-0 left-0 right-0 flex items-center justify-between ${isDarkMode ? "bg-gray-900 border-gray-700" : "bg-[var(--primary)] border-[#f4ede7]"} border-b px-4 md:px-10 py-3 w-full transition-colors duration-300 z-40`}
     >
       <div className={`flex items-center gap-4 ${isDarkMode ? "text-white" : "text-violet-800"}`}>
         <div className="size-4">

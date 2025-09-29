@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Header, PageHeader } from '../../components/layout';
+import React, { useState, useEffect } from 'react';
+import { Header, Sidebar } from '../../components/layout';
 import { Card, CardContent, Button, Chip } from '@mui/material';
 import {
   FaChartLine, FaCog, FaUsers, FaIndustry, FaPlus, FaTachometerAlt,
@@ -56,6 +56,16 @@ interface DepartmentMetrics {
 const Estatisticas: React.FC = () => {
   console.log('Estatisticas component is rendering');
 
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem("theme");
+      if (saved) return saved === "dark";
+      return window.matchMedia("(prefers-color-scheme: dark)").matches;
+    } catch {
+      return false;
+    }
+  });
   const [showOEEModal, setShowOEEModal] = useState(false);
   const [showEfficiencyModal, setShowEfficiencyModal] = useState(false);
   const [showDepartmentModal, setShowDepartmentModal] = useState(false);
@@ -373,6 +383,34 @@ const oeeFields: FormFieldConfig[] = [
     console.log('Dados Departamento:', data);
   };
 
+  // Sincronizar com o tema do Header
+  useEffect(() => {
+    const checkTheme = () => {
+      const isDark = document.documentElement.classList.contains('dark');
+      setIsDarkMode(isDark);
+    };
+
+    // Verificar tema inicial
+    checkTheme();
+
+    // Observar mudanças no tema
+    const observer = new MutationObserver(checkTheme);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class']
+    });
+
+    // Também escutar mudanças no localStorage
+    const handleStorageChange = () => {
+      checkTheme();
+    };
+    window.addEventListener('storage', handleStorageChange);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('storage', handleStorageChange);
+    };
+  }, []);
   
   const getStatusText = (status: string) => {
     switch (status) {
@@ -402,309 +440,423 @@ const oeeFields: FormFieldConfig[] = [
   // };
 
   return (
-    <div className="w-screen min-h-screen flex flex-col bg-white">
+    <div className="w-screen min-h-screen" style={{ background: 'var(--bg-gradient)' }}>
       <Header />
-      <main className="flex-1 w-full px-4 md:px-10 py-8 flex flex-col items-center bg-gradient-to-br from-[var(--bg)] via-[var(--accent)] to-[var(--primary)/10]">
-        <div className="w-full max-w-7xl">
-          <PageHeader 
-            title="Estatísticas e Métricas"
-            subtitle="Cadastro e acompanhamento de indicadores de performance"
-          />
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-            <Card className="shadow-lg">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-blue-600">OEE Médio</p>
-                    <p className="text-3xl font-bold text-blue-800">82.1%</p>
-                    <p className="text-xs text-blue-600">+2.3% este mês</p>
-                  </div>
-                  <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
-                    <FaTachometerAlt className="text-blue-600 text-xl" />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="shadow-lg">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-green-600">Eficiência Média</p>
-                    <p className="text-3xl font-bold text-green-800">91.2%</p>
-                    <p className="text-xs text-green-600">+1.8% este mês</p>
-                  </div>
-                  <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
-                    <FaUsers className="text-green-600 text-xl" />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="shadow-lg">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-purple-600">Produção Total</p>
-                    <p className="text-3xl font-bold text-purple-800">12.5K</p>
-                    <p className="text-xs text-purple-600">+8.5% este mês</p>
-                  </div>
-                  <div className="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center">
-                    <FaIndustry className="text-purple-600 text-xl" />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="shadow-lg">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-orange-600">Qualidade Média</p>
-                    <p className="text-3xl font-bold text-orange-800">97.8%</p>
-                    <p className="text-xs text-orange-600">+0.5% este mês</p>
-                  </div>
-                  <div className="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center">
-                    <FaChartLine className="text-orange-600 text-xl" />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+      <Sidebar 
+        isCollapsed={sidebarCollapsed} 
+        onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
+      />
+      <main className={`transition-all duration-300 pt-16 ${
+        sidebarCollapsed ? 'ml-16' : 'ml-64'
+      }`}>
+        <div className="p-6 min-h-screen" style={{ background: 'var(--bg-gradient)' }}>
+          {/* Monday.com Style Header */}
+          <div className={`rounded-2xl shadow-sm border p-8 mb-8 ${
+            isDarkMode ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"
+          }`}>
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className={`text-3xl font-bold mb-2 ${
+                  isDarkMode ? "text-white" : "text-gray-900"
+                }`}>Estatísticas e Métricas</h1>
+                <p className={`text-base ${
+                  isDarkMode ? "text-gray-400" : "text-gray-600"
+                }`}>Cadastro e acompanhamento de indicadores de performance</p>
+              </div>
+            </div>
           </div>
 
-          <Card className="mb-6 shadow-lg">
-            <CardContent className="p-6">
-              <div className="flex items-center gap-2 mb-4">
-                <FaPlus className="text-[var(--primary)] text-lg" />
-                <h2 className="text-lg font-semibold text-[var(--primary)]">Cadastrar Métricas</h2>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <Button
-                  variant="contained"
-                  startIcon={<FaCog />}
-                  onClick={() => setShowOEEModal(true)}
-                  sx={{
-                    backgroundColor: 'var(--primary)',
-                    color: 'white',
-                    '&:hover': {
-                      backgroundColor: 'var(--primary-dark)',
-                    },
-                  }}
-                >
-                  OEE da Máquina
-                </Button>
-                <Button
-                  variant="contained"
-                  startIcon={<FaUsers />}
-                  onClick={() => setShowEfficiencyModal(true)}
-                  sx={{
-                    backgroundColor: 'var(--primary)',
-                    color: 'white',
-                    '&:hover': {
-                      backgroundColor: 'var(--primary-dark)',
-                    },
-                  }}
-                >
-                  Eficiência do Funcionário
-                </Button>
-                <Button
-                  variant="contained"
-                  startIcon={<FaBuilding />}
-                  onClick={() => setShowDepartmentModal(true)}
-                  sx={{
-                    backgroundColor: 'var(--primary)',
-                    color: 'white',
-                    '&:hover': {
-                      backgroundColor: 'var(--primary-dark)',
-                    },
-                  }}
-                >
-                  Métricas do Departamento
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-
-          <FilterPanel
-            title="Filtros Avançados"
-            filters={{
-              date: {
-                label: "Data",
-                value: filterDate,
-                onChange: setFilterDate
-              },
-              status: {
-                label: "Status",
-                value: filterStatus,
-                options: [
-                  { value: 'all', label: 'Todos' },
-                  { value: 'operating', label: 'Operando' },
-                  { value: 'maintenance', label: 'Manutenção' },
-                  { value: 'stopped', label: 'Parada' },
-                  { value: 'active', label: 'Ativo' },
-                  { value: 'absent', label: 'Ausente' },
-                  { value: 'operational', label: 'Operacional' },
-                  { value: 'closed', label: 'Fechado' }
-                ],
-                onChange: setFilterStatus
-              },
-              department: {
-                label: "Departamento",
-                value: filterDepartment,
-                options: [
-                  { value: 'all', label: 'Todos' },
-                  { value: 'production', label: 'Produção' },
-                  { value: 'quality', label: 'Qualidade' },
-                  { value: 'logistics', label: 'Logística' },
-                  { value: 'maintenance', label: 'Manutenção' }
-                ],
-                onChange: setFilterDepartment
-              }
-            }}
-            onFilter={() => {
-              console.log('Aplicando filtros:', { filterDate, filterStatus, filterDepartment });
-            }}
-            onClear={() => {
-              setFilterDate('');
-              setFilterStatus('all');
-              setFilterDepartment('all');
-            }}
-            className="mb-6"
-          />
-
-          <Card className="mb-6 shadow-lg">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between mb-6">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 bg-gradient-to-r from-[var(--primary)] to-[var(--primary-dark)] rounded-xl flex items-center justify-center text-white">
-                    <FaCog className="text-xl" />
-                  </div>
-                  <div>
-                    <h2 className="text-xl font-bold text-[var(--primary)]">OEE das Máquinas</h2>
-                    <p className="text-sm text-gray-600">Indicadores de eficiência operacional</p>
+          {/* KPI Cards Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-8">
+            <div className={`rounded-2xl shadow-sm border-2 p-8 hover:shadow-lg transition-all duration-300 ${
+              isDarkMode ? "bg-gray-800" : "bg-white"
+            }`} style={{
+              borderColor: isDarkMode ? '#3b82f6' : '#3b82f6'
+            }}>
+              <div className="flex items-start justify-between mb-6">
+                <div className="flex-1">
+                  <p className={`text-sm font-semibold mb-3 uppercase tracking-wide ${
+                    isDarkMode ? "text-gray-400" : "text-gray-600"
+                  }`}>OEE Médio</p>
+                  <p className={`text-4xl font-bold mb-3 ${
+                    isDarkMode ? "text-white" : "text-gray-900"
+                  }`}>82.1%</p>
+                  <div className="flex items-center gap-2 text-sm text-green-600 font-medium">
+                    <span>+2.3% este mês</span>
                   </div>
                 </div>
-                <Chip label={`${machineOEEData.length} registros`} color="primary" size="small" />
+                <div className={`w-16 h-16 rounded-2xl flex items-center justify-center ${
+                  isDarkMode ? "bg-blue-900/30" : "bg-blue-100"
+                }`}>
+                  <FaTachometerAlt className={`text-2xl ${
+                    isDarkMode ? "text-blue-400" : "text-blue-600"
+                  }`} />
+                </div>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {machineOEEData.map((oee) => {
-                  const oeeStatus = oee.oee >= 85 ? 'success' : oee.oee >= 70 ? 'warning' : 'error';
-                  return (
-                    <MetricsCard
-                      key={oee.id}
-                      title={oee.machineName}
-                      value={oee.oee}
-                      unit="%"
-                      status={oeeStatus}
-                      icon={<FaCog />}
-                      metrics={[
-                        { label: 'Disponibilidade', value: oee.availability, unit: '%' },
-                        { label: 'Performance', value: oee.performance, unit: '%' },
-                        { label: 'Qualidade', value: oee.quality, unit: '%' },
-                        { label: 'Produção', value: `${oee.production}/${oee.target}` }
-                      ]}
-                      footer={{
-                        status: getStatusText(oee.status),
-                        date: oee.date
-                      }}
-                      onClick={() => console.log('Clicou na máquina:', oee.machineName)}
-                    />
-                  );
-                })}
-              </div>
-            </CardContent>
-          </Card>
+            </div>
 
-          <Card className="mb-6 shadow-lg">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between mb-6">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 bg-gradient-to-r from-[var(--primary)] to-[var(--primary-dark)] rounded-xl flex items-center justify-center text-white">
-                    <FaUsers className="text-xl" />
-                  </div>
-                  <div>
-                    <h2 className="text-xl font-bold text-[var(--primary)]">Eficiência dos Funcionários</h2>
-                    <p className="text-sm text-gray-600">Indicadores de performance individual</p>
+            <div className={`rounded-2xl shadow-sm border-2 p-8 hover:shadow-lg transition-all duration-300 ${
+              isDarkMode ? "bg-gray-800" : "bg-white"
+            }`} style={{
+              borderColor: isDarkMode ? '#10b981' : '#10b981'
+            }}>
+              <div className="flex items-start justify-between mb-6">
+                <div className="flex-1">
+                  <p className={`text-sm font-semibold mb-3 uppercase tracking-wide ${
+                    isDarkMode ? "text-gray-400" : "text-gray-600"
+                  }`}>Eficiência Média</p>
+                  <p className={`text-4xl font-bold mb-3 ${
+                    isDarkMode ? "text-white" : "text-gray-900"
+                  }`}>91.2%</p>
+                  <div className="flex items-center gap-2 text-sm text-green-600 font-medium">
+                    <span>+1.8% este mês</span>
                   </div>
                 </div>
-                <Chip label={`${employeeEfficiencyData.length} registros`} color="primary" size="small" />
+                <div className={`w-16 h-16 rounded-2xl flex items-center justify-center ${
+                  isDarkMode ? "bg-green-900/30" : "bg-green-100"
+                }`}>
+                  <FaUsers className={`text-2xl ${
+                    isDarkMode ? "text-green-400" : "text-green-600"
+                  }`} />
+                </div>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {employeeEfficiencyData.map((efficiency) => {
-                  const efficiencyStatus = efficiency.efficiency >= 90 ? 'success' : efficiency.efficiency >= 75 ? 'warning' : 'error';
-                  return (
-                    <MetricsCard
-                      key={efficiency.id}
-                      title={efficiency.employeeName}
-                      subtitle={efficiency.department}
-                      value={efficiency.efficiency}
-                      unit="%"
-                      status={efficiencyStatus}
-                      icon={<FaUsers />}
-                      metrics={[
-                        { label: 'Produtividade', value: efficiency.productivity, unit: '%' },
-                        { label: 'Qualidade', value: efficiency.quality, unit: '%' },
-                        { label: 'Presença', value: efficiency.attendance, unit: '%' },
-                        { label: 'Hora Extra', value: efficiency.overtime, unit: 'h' }
-                      ]}
-                      footer={{
-                        status: getStatusText(efficiency.status),
-                        date: efficiency.date
-                      }}
-                      onClick={() => console.log('Clicou no funcionário:', efficiency.employeeName)}
-                    />
-                  );
-                })}
-              </div>
-            </CardContent>
-          </Card>
+            </div>
 
-          <Card className="mb-6 shadow-lg">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between mb-6">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 bg-gradient-to-r from-[var(--primary)] to-[var(--primary-dark)] rounded-xl flex items-center justify-center text-white">
-                    <FaBuilding className="text-xl" />
-                  </div>
-                  <div>
-                    <h2 className="text-xl font-bold text-[var(--primary)]">Métricas dos Departamentos</h2>
-                    <p className="text-sm text-gray-600">Indicadores de performance departamental</p>
+            <div className={`rounded-2xl shadow-sm border-2 p-8 hover:shadow-lg transition-all duration-300 ${
+              isDarkMode ? "bg-gray-800" : "bg-white"
+            }`} style={{
+              borderColor: isDarkMode ? '#8b5cf6' : '#8b5cf6'
+            }}>
+              <div className="flex items-start justify-between mb-6">
+                <div className="flex-1">
+                  <p className={`text-sm font-semibold mb-3 uppercase tracking-wide ${
+                    isDarkMode ? "text-gray-400" : "text-gray-600"
+                  }`}>Produção Total</p>
+                  <p className={`text-4xl font-bold mb-3 ${
+                    isDarkMode ? "text-white" : "text-gray-900"
+                  }`}>12.5K</p>
+                  <div className="flex items-center gap-2 text-sm text-green-600 font-medium">
+                    <span>+8.5% este mês</span>
                   </div>
                 </div>
-                <Chip label={`${departmentMetricsData.length} registros`} color="primary" size="small" />
+                <div className={`w-16 h-16 rounded-2xl flex items-center justify-center ${
+                  isDarkMode ? "bg-purple-900/30" : "bg-purple-100"
+                }`}>
+                  <FaIndustry className={`text-2xl ${
+                    isDarkMode ? "text-purple-400" : "text-purple-600"
+                  }`} />
+                </div>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {departmentMetricsData.map((metric) => {
-                  const departmentStatus = metric.efficiency >= 90 ? 'success' : metric.efficiency >= 75 ? 'warning' : 'error';
-                  return (
-                    <MetricsCard
-                      key={metric.id}
-                      title={metric.departmentName}
-                      value={metric.efficiency}
-                      unit="%"
-                      status={departmentStatus}
-                      icon={<FaBuilding />}
-                      metrics={[
-                        { label: 'Produção', value: metric.production.toLocaleString() },
-                        { label: 'Qualidade', value: metric.quality, unit: '%' },
-                        { label: 'Custo', value: `R$ ${metric.cost.toLocaleString()}` },
-                        { label: 'Funcionários', value: metric.employees }
-                      ]}
-                      footer={{
-                        status: getStatusText(metric.status),
-                        date: metric.date
-                      }}
-                      onClick={() => console.log('Clicou no departamento:', metric.departmentName)}
-                    />
-                  );
-                })}
+            </div>
+
+            <div className={`rounded-2xl shadow-sm border-2 p-8 hover:shadow-lg transition-all duration-300 ${
+              isDarkMode ? "bg-gray-800" : "bg-white"
+            }`} style={{
+              borderColor: isDarkMode ? '#f97316' : '#f97316'
+            }}>
+              <div className="flex items-start justify-between mb-6">
+                <div className="flex-1">
+                  <p className={`text-sm font-semibold mb-3 uppercase tracking-wide ${
+                    isDarkMode ? "text-gray-400" : "text-gray-600"
+                  }`}>Qualidade Média</p>
+                  <p className={`text-4xl font-bold mb-3 ${
+                    isDarkMode ? "text-white" : "text-gray-900"
+                  }`}>97.8%</p>
+                  <div className="flex items-center gap-2 text-sm text-green-600 font-medium">
+                    <span>+0.5% este mês</span>
+                  </div>
+                </div>
+                <div className={`w-16 h-16 rounded-2xl flex items-center justify-center ${
+                  isDarkMode ? "bg-orange-900/30" : "bg-orange-100"
+                }`}>
+                  <FaChartLine className={`text-2xl ${
+                    isDarkMode ? "text-orange-400" : "text-orange-600"
+                  }`} />
+                </div>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
+
+          {/* Quick Actions */}
+          <div className={`rounded-2xl shadow-sm border p-8 mb-8 hover:shadow-lg transition-all duration-300 ${
+            isDarkMode ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"
+          }`}>
+            <h3 className={`text-xl font-bold mb-6 ${
+              isDarkMode ? "text-white" : "text-gray-900"
+            }`}>Ações Rápidas</h3>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <Button
+                variant="contained"
+                startIcon={<FaCog />}
+                onClick={() => setShowOEEModal(true)}
+                sx={{
+                  backgroundColor: 'var(--primary)',
+                  color: 'white',
+                  fontSize: '0.875rem',
+                  textTransform: 'none',
+                  py: 2,
+                  borderRadius: '12px',
+                  '&:hover': {
+                    backgroundColor: 'var(--primary-dark)',
+                  },
+                }}
+              >
+                OEE da Máquina
+              </Button>
+              <Button
+                variant="contained"
+                startIcon={<FaUsers />}
+                onClick={() => setShowEfficiencyModal(true)}
+                sx={{
+                  backgroundColor: 'var(--primary)',
+                  color: 'white',
+                  fontSize: '0.875rem',
+                  textTransform: 'none',
+                  py: 2,
+                  borderRadius: '12px',
+                  '&:hover': {
+                    backgroundColor: 'var(--primary-dark)',
+                  },
+                }}
+              >
+                Eficiência do Funcionário
+              </Button>
+              <Button
+                variant="contained"
+                startIcon={<FaBuilding />}
+                onClick={() => setShowDepartmentModal(true)}
+                sx={{
+                  backgroundColor: 'var(--primary)',
+                  color: 'white',
+                  fontSize: '0.875rem',
+                  textTransform: 'none',
+                  py: 2,
+                  borderRadius: '12px',
+                  '&:hover': {
+                    backgroundColor: 'var(--primary-dark)',
+                  },
+                }}
+              >
+                Métricas do Departamento
+              </Button>
+            </div>
+          </div>
+
+          {/* Filtros */}
+          <div className={`rounded-2xl shadow-sm border p-8 mb-8 hover:shadow-lg transition-all duration-300 ${
+            isDarkMode ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"
+          }`}>
+            <h3 className={`text-xl font-bold mb-6 ${
+              isDarkMode ? "text-white" : "text-gray-900"
+            }`}>Filtros Avançados</h3>
+            <FilterPanel
+              title=""
+              filters={{
+                date: {
+                  label: "Data",
+                  value: filterDate,
+                  onChange: setFilterDate
+                },
+                status: {
+                  label: "Status",
+                  value: filterStatus,
+                  options: [
+                    { value: 'all', label: 'Todos' },
+                    { value: 'operating', label: 'Operando' },
+                    { value: 'maintenance', label: 'Manutenção' },
+                    { value: 'stopped', label: 'Parada' },
+                    { value: 'active', label: 'Ativo' },
+                    { value: 'absent', label: 'Ausente' },
+                    { value: 'operational', label: 'Operacional' },
+                    { value: 'closed', label: 'Fechado' }
+                  ],
+                  onChange: setFilterStatus
+                },
+                department: {
+                  label: "Departamento",
+                  value: filterDepartment,
+                  options: [
+                    { value: 'all', label: 'Todos' },
+                    { value: 'production', label: 'Produção' },
+                    { value: 'quality', label: 'Qualidade' },
+                    { value: 'logistics', label: 'Logística' },
+                    { value: 'maintenance', label: 'Manutenção' }
+                  ],
+                  onChange: setFilterDepartment
+                }
+              }}
+              onFilter={() => {
+                console.log('Aplicando filtros:', { filterDate, filterStatus, filterDepartment });
+              }}
+              onClear={() => {
+                setFilterDate('');
+                setFilterStatus('all');
+                setFilterDepartment('all');
+              }}
+              className=""
+            />
+          </div>
+
+          {/* OEE das Máquinas */}
+          <div className={`rounded-2xl shadow-sm border p-8 mb-8 hover:shadow-lg transition-all duration-300 ${
+            isDarkMode ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"
+          }`}>
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center gap-3">
+                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${
+                  isDarkMode ? "bg-blue-900/30" : "bg-blue-100"
+                }`}>
+                  <FaCog className={`text-xl ${
+                    isDarkMode ? "text-blue-400" : "text-blue-600"
+                  }`} />
+                </div>
+                <div>
+                  <h2 className={`text-xl font-bold ${
+                    isDarkMode ? "text-white" : "text-gray-900"
+                  }`}>OEE das Máquinas</h2>
+                  <p className={`text-sm ${
+                    isDarkMode ? "text-gray-400" : "text-gray-600"
+                  }`}>Indicadores de eficiência operacional</p>
+                </div>
+              </div>
+              <Chip label={`${machineOEEData.length} registros`} color="primary" size="small" />
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {machineOEEData.map((oee) => {
+                const oeeStatus = oee.oee >= 85 ? 'success' : oee.oee >= 70 ? 'warning' : 'error';
+                return (
+                  <MetricsCard
+                    key={oee.id}
+                    title={oee.machineName}
+                    value={oee.oee}
+                    unit="%"
+                    status={oeeStatus}
+                    icon={<FaCog />}
+                    metrics={[
+                      { label: 'Disponibilidade', value: oee.availability, unit: '%' },
+                      { label: 'Performance', value: oee.performance, unit: '%' },
+                      { label: 'Qualidade', value: oee.quality, unit: '%' },
+                      { label: 'Produção', value: `${oee.production}/${oee.target}` }
+                    ]}
+                    footer={{
+                      status: getStatusText(oee.status),
+                      date: oee.date
+                    }}
+                    onClick={() => console.log('Clicou na máquina:', oee.machineName)}
+                  />
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Eficiência dos Funcionários */}
+          <div className={`rounded-2xl shadow-sm border p-8 mb-8 hover:shadow-lg transition-all duration-300 ${
+            isDarkMode ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"
+          }`}>
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center gap-3">
+                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${
+                  isDarkMode ? "bg-green-900/30" : "bg-green-100"
+                }`}>
+                  <FaUsers className={`text-xl ${
+                    isDarkMode ? "text-green-400" : "text-green-600"
+                  }`} />
+                </div>
+                <div>
+                  <h2 className={`text-xl font-bold ${
+                    isDarkMode ? "text-white" : "text-gray-900"
+                  }`}>Eficiência dos Funcionários</h2>
+                  <p className={`text-sm ${
+                    isDarkMode ? "text-gray-400" : "text-gray-600"
+                  }`}>Indicadores de performance individual</p>
+                </div>
+              </div>
+              <Chip label={`${employeeEfficiencyData.length} registros`} color="primary" size="small" />
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {employeeEfficiencyData.map((efficiency) => {
+                const efficiencyStatus = efficiency.efficiency >= 90 ? 'success' : efficiency.efficiency >= 75 ? 'warning' : 'error';
+                return (
+                  <MetricsCard
+                    key={efficiency.id}
+                    title={efficiency.employeeName}
+                    subtitle={efficiency.department}
+                    value={efficiency.efficiency}
+                    unit="%"
+                    status={efficiencyStatus}
+                    icon={<FaUsers />}
+                    metrics={[
+                      { label: 'Produtividade', value: efficiency.productivity, unit: '%' },
+                      { label: 'Qualidade', value: efficiency.quality, unit: '%' },
+                      { label: 'Presença', value: efficiency.attendance, unit: '%' },
+                      { label: 'Hora Extra', value: efficiency.overtime, unit: 'h' }
+                    ]}
+                    footer={{
+                      status: getStatusText(efficiency.status),
+                      date: efficiency.date
+                    }}
+                    onClick={() => console.log('Clicou no funcionário:', efficiency.employeeName)}
+                  />
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Métricas dos Departamentos */}
+          <div className={`rounded-2xl shadow-sm border p-8 mb-8 hover:shadow-lg transition-all duration-300 ${
+            isDarkMode ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"
+          }`}>
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center gap-3">
+                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${
+                  isDarkMode ? "bg-purple-900/30" : "bg-purple-100"
+                }`}>
+                  <FaBuilding className={`text-xl ${
+                    isDarkMode ? "text-purple-400" : "text-purple-600"
+                  }`} />
+                </div>
+                <div>
+                  <h2 className={`text-xl font-bold ${
+                    isDarkMode ? "text-white" : "text-gray-900"
+                  }`}>Métricas dos Departamentos</h2>
+                  <p className={`text-sm ${
+                    isDarkMode ? "text-gray-400" : "text-gray-600"
+                  }`}>Indicadores de performance departamental</p>
+                </div>
+              </div>
+              <Chip label={`${departmentMetricsData.length} registros`} color="primary" size="small" />
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {departmentMetricsData.map((metric) => {
+                const departmentStatus = metric.efficiency >= 90 ? 'success' : metric.efficiency >= 75 ? 'warning' : 'error';
+                return (
+                  <MetricsCard
+                    key={metric.id}
+                    title={metric.departmentName}
+                    value={metric.efficiency}
+                    unit="%"
+                    status={departmentStatus}
+                    icon={<FaBuilding />}
+                    metrics={[
+                      { label: 'Produção', value: metric.production.toLocaleString() },
+                      { label: 'Qualidade', value: metric.quality, unit: '%' },
+                      { label: 'Custo', value: `R$ ${metric.cost.toLocaleString()}` },
+                      { label: 'Funcionários', value: metric.employees }
+                    ]}
+                    footer={{
+                      status: getStatusText(metric.status),
+                      date: metric.date
+                    }}
+                    onClick={() => console.log('Clicou no departamento:', metric.departmentName)}
+                  />
+                );
+              })}
+            </div>
+          </div>
         </div>
+      </main>
 
-        <CUDModal
+      <CUDModal
           open={showOEEModal}
           onClose={() => setShowOEEModal(false)}
           mode="create"
@@ -736,7 +888,6 @@ const oeeFields: FormFieldConfig[] = [
           onSubmit={handleSubmitDepartmentMetrics}
           entityType="department"
         />
-      </main>
     </div>
   );
 };

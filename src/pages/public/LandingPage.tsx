@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { LandingHeader } from '../../components/layout';
 import { Link } from 'react-router-dom';
 import '../../styles/base/globals.css';
@@ -10,20 +10,30 @@ import {
 } from 'react-icons/fa';
 
 const LandingPage: React.FC = () => {
+  const [bgReady, setBgReady] = useState(false);
+
   return (
     <div className="min-h-screen">
+      {/* Preloader cobrindo o site até o vídeo começar a tocar (ou fallback) */}
+      {!bgReady && (
+        <div className="fixed inset-0 z-[100]" style={{ background: 'var(--bg-gradient)' }}></div>
+      )}
       <LandingHeader />
        
-  <div className="relative w-full h-screen overflow-hidden">
+  <div className={`relative w-full h-screen overflow-hidden ${bgReady ? 'opacity-100' : 'opacity-0'} transition-opacity duration-300`}>
   {/* Vídeo de fundo */}
-  <video
-    src="/public/video/Design sem nome.mp4"
-    autoPlay
-    loop
-    muted
-    playsInline
-    className="absolute inset-0 w-full h-full object-cover z-0"
-  />
+  <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden">
+    {/* Vídeo background YouTube */}
+    <iframe
+      title="Background Video"
+      src={`https://www.youtube.com/embed/T1BlPoN_wT4?start=47&autoplay=1&mute=1&controls=0&showinfo=0&rel=0&loop=1&playlist=T1BlPoN_wT4&modestbranding=1&playsinline=1&vq=hd720`}
+      allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+      className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
+      style={{ width: '177.78%', height: '100%', aspectRatio: '16/9' as unknown as undefined }}
+      onLoad={() => setBgReady(true)}
+      frameBorder={0}
+    />
+  </div>
 
   {/* Overlay opcional para escurecer o vídeo */}
   <div className="absolute inset-0 bg-black/50 z-10"></div>
@@ -108,7 +118,7 @@ const LandingPage: React.FC = () => {
             </p>
           </div>
           
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 md-grid-cols-2 lg:grid-cols-3 gap-8">
             {[
               {
                 icon: <FaChartLine className="w-8 h-8" />,
@@ -143,7 +153,7 @@ const LandingPage: React.FC = () => {
             ].map((feature, index) => (
               <div
                 key={index}
-                className="group p-8 bg-transparent backdrop-blur-md rounded-2xl border border-gray-200 hover:border-[var(--primary)/20] hover:shadow-xl transform hover:-translate-y-2 transition-all duration-300"
+                className="group p-8 rounded-2xl border border-blue-500/60 bg-gradient-to-br from-teal-700/90 via-blue-500/45 to-blue-400/80 shadow-lg hover:border-blue-500 hover:shadow-2xl transform hover:-translate-y-2 transition-all duration-300"
               >
                 <div className="w-16 h-16 bg-gradient-to-br from-[var(--primary)] to-[var(--primary-dark)] rounded-xl flex items-center justify-center text-white mb-6 group-hover:scale-110 transition-transform duration-300">
                   {feature.icon}
@@ -171,14 +181,14 @@ const LandingPage: React.FC = () => {
               { number: "99.9%", label: "Uptime Garantido" },
               { number: "24/7", label: "Suporte Técnico" }
             ].map((stat, index) => (
-              <div key={index} className="group">
-                <div className="text-4xl md:text-5xl font-bold mb-2 group-hover:scale-110 transition-transform duration-300">
+              <div key={index} className="p-6 rounded-2xl border border-blue-500/60 bg-gradient-to-br from-teal-700/90 via-blue-500/45 to-blue-400/80 shadow-lg hover:shadow-2xl transition">
+                <div className="text-4xl md:text-5xl font-bold mb-2 text-white">
                   {stat.number}
                 </div>
-                <div className="text-sm md:text-base opacity-90">{stat.label}</div>
+                <div className="text-sm md:text-base text-white/90">{stat.label}</div>
               </div>
-            ))}
-          </div>
+              ))}
+            </div>
         </div>
       </section>
 
@@ -242,7 +252,7 @@ const LandingPage: React.FC = () => {
             ].map((testimonial, index) => (
               <div
                 key={index}
-                className="bg-transparent backdrop-blur-md p-8 rounded-2xl border border-gray-200 shadow-lg hover:shadow-xl transition-shadow duration-300"
+                className="p-8 rounded-2xl border border-blue-500/60 bg-gradient-to-br from-teal-700/90 via-blue-500/45 to-blue-400/80 shadow-lg hover:shadow-2xl transition-shadow duration-300"
               >
                 <div className="flex items-center gap-1 mb-4">
                   {[...Array(testimonial.rating)].map((_, i) => (
@@ -252,7 +262,7 @@ const LandingPage: React.FC = () => {
                 
                 <FaQuoteLeft className="text-[var(--primary)] text-2xl mb-4" />
                 
-                <p className="text-[var(--muted)] mb-6 leading-relaxed">
+                <p className="text-white mb-6 leading-relaxed">
                   "{testimonial.text}"
                 </p>
                 
@@ -263,8 +273,8 @@ const LandingPage: React.FC = () => {
                     className="w-12 h-12 rounded-full object-cover"
                   />
                   <div>
-                    <div className="font-semibold text-[var(--text)]">{testimonial.name}</div>
-                    <div className="text-sm text-[var(--muted)]">{testimonial.role} • {testimonial.company}</div>
+                    <div className="font-semibold text-white">{testimonial.name}</div>
+                    <div className="text-sm text-white/80">{testimonial.role} • {testimonial.company}</div>
                   </div>
                 </div>
             </div>

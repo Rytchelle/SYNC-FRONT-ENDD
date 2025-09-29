@@ -1,7 +1,7 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { machinesData, employeesData } from '../../shared/sharedData';
 import type { Machine } from '../../shared/sharedData';
-import { Header, PageHeader } from '../../components/layout';
+import { Header, Sidebar } from '../../components/layout';
 import { Card, CardContent, Button, Dialog, DialogTitle, DialogContent, DialogActions } from '@mui/material';
 import { Chip, Avatar } from '@mui/material';
 import { FaIndustry, FaCog, FaTools, FaPlus, FaEye, FaEdit, FaTrash, FaExclamationTriangle, FaCheckCircle, FaChartLine } from 'react-icons/fa';
@@ -11,6 +11,16 @@ import type { FormFieldConfig } from '../../components/forms/CUDModal';
 const Maquinas: React.FC = () => {
   console.log('Maquinas component is rendering');
 
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem("theme");
+      if (saved) return saved === "dark";
+      return window.matchMedia("(prefers-color-scheme: dark)").matches;
+    } catch {
+      return false;
+    }
+  });
   const [selectedMachine, setSelectedMachine] = useState<Machine | null>(null);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [showFormModal, setShowFormModal] = useState(false);
@@ -100,6 +110,35 @@ const Maquinas: React.FC = () => {
     }
   };
 
+  // Sincronizar com o tema do Header
+  useEffect(() => {
+    const checkTheme = () => {
+      const isDark = document.documentElement.classList.contains('dark');
+      setIsDarkMode(isDark);
+    };
+
+    // Verificar tema inicial
+    checkTheme();
+
+    // Observar mudanças no tema
+    const observer = new MutationObserver(checkTheme);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class']
+    });
+
+    // Também escutar mudanças no localStorage
+    const handleStorageChange = () => {
+      checkTheme();
+    };
+    window.addEventListener('storage', handleStorageChange);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('storage', handleStorageChange);
+    };
+  }, []);
+
   const totalMachines = machinesData.length;
   const operatingMachines = machinesData.filter(m => m.status === 'Operando').length;
   const maintenanceMachines = machinesData.filter(m => m.status === 'Manutenção').length;
@@ -124,197 +163,302 @@ const Maquinas: React.FC = () => {
   };
 
   return (
-    <div className="w-screen min-h-screen flex flex-col bg-white">
+    <div className="w-screen min-h-screen" style={{ background: 'var(--bg-gradient)' }}>
       <Header />
-      <main className="flex-1 w-full px-4 md:px-10 py-8 flex flex-col items-center bg-gradient-to-br from-[var(--bg)] via-[var(--accent)] to-[var(--primary)/10]">
-        <div className="w-full max-w-7xl">
-          <PageHeader 
-            title="Máquinas"
-            subtitle="Monitoramento e controle das máquinas de produção"
-          />
-
-          <div className="flex justify-end mb-8">
-            <Button
-              variant="contained"
-              startIcon={<FaPlus />}
-              onClick={handleOpenCreate}
-              sx={{
-                backgroundColor: 'var(--primary)',
-                color: 'white',
-                '&:hover': {
-                  backgroundColor: 'var(--primary-dark)',
-                },
-              }}
-            >
-              Adicionar Máquina
-            </Button>
+      <Sidebar 
+        isCollapsed={sidebarCollapsed} 
+        onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
+      />
+      <main className={`transition-all duration-300 pt-16 ${
+        sidebarCollapsed ? 'ml-16' : 'ml-64'
+      }`}>
+        <div className="p-6 min-h-screen" style={{ background: 'var(--bg-gradient)' }}>
+          {/* Monday.com Style Header */}
+          <div className={`rounded-2xl shadow-sm border p-8 mb-8 ${
+            isDarkMode ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"
+          }`}>
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className={`text-3xl font-bold mb-2 ${
+                  isDarkMode ? "text-white" : "text-gray-900"
+                }`}>Máquinas</h1>
+                <p className={`text-base ${
+                  isDarkMode ? "text-gray-400" : "text-gray-600"
+                }`}>Monitoramento e controle das máquinas de produção</p>
+              </div>
+              <Button
+                variant="contained"
+                startIcon={<FaPlus />}
+                onClick={handleOpenCreate}
+                sx={{
+                  backgroundColor: 'var(--primary)',
+                  color: 'white',
+                  fontSize: '0.875rem',
+                  textTransform: 'none',
+                  py: 2,
+                  px: 4,
+                  borderRadius: '12px',
+                  '&:hover': {
+                    backgroundColor: 'var(--primary-dark)',
+                  },
+                }}
+              >
+                Adicionar Máquina
+              </Button>
+            </div>
           </div>
 
-          {/* Estatísticas */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-            <Card className="shadow-lg">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-blue-600">Total de Máquinas</p>
-                    <p className="text-3xl font-bold text-blue-800">{totalMachines}</p>
-                    <p className="text-xs text-blue-600">Todas operacionais</p>
-                  </div>
-                  <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
-                    <FaIndustry className="text-blue-600 text-xl" />
+          {/* KPI Cards Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-8">
+            <div className={`rounded-2xl shadow-sm border-2 p-8 hover:shadow-lg transition-all duration-300 ${
+              isDarkMode ? "bg-gray-800" : "bg-white"
+            }`} style={{
+              borderColor: isDarkMode ? '#3b82f6' : '#3b82f6'
+            }}>
+              <div className="flex items-start justify-between mb-6">
+                <div className="flex-1">
+                  <p className={`text-sm font-semibold mb-3 uppercase tracking-wide ${
+                    isDarkMode ? "text-gray-400" : "text-gray-600"
+                  }`}>Total de Máquinas</p>
+                  <p className={`text-4xl font-bold mb-3 ${
+                    isDarkMode ? "text-white" : "text-gray-900"
+                  }`}>{totalMachines}</p>
+                  <div className="flex items-center gap-2 text-sm text-green-600 font-medium">
+                    <span>Todas operacionais</span>
                   </div>
                 </div>
-              </CardContent>
-            </Card>
+                <div className={`w-16 h-16 rounded-2xl flex items-center justify-center ${
+                  isDarkMode ? "bg-blue-900/30" : "bg-blue-100"
+                }`}>
+                  <FaIndustry className={`text-2xl ${
+                    isDarkMode ? "text-blue-400" : "text-blue-600"
+                  }`} />
+                </div>
+              </div>
+            </div>
 
-            <Card className="shadow-lg">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-green-600">Em Operação</p>
-                    <p className="text-3xl font-bold text-green-800">{operatingMachines}</p>
-                    <p className="text-xs text-green-600">{Math.round((operatingMachines/totalMachines)*100)}% ativas</p>
-                  </div>
-                  <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
-                    <FaCheckCircle className="text-green-600 text-xl" />
+            <div className={`rounded-2xl shadow-sm border-2 p-8 hover:shadow-lg transition-all duration-300 ${
+              isDarkMode ? "bg-gray-800" : "bg-white"
+            }`} style={{
+              borderColor: isDarkMode ? '#10b981' : '#10b981'
+            }}>
+              <div className="flex items-start justify-between mb-6">
+                <div className="flex-1">
+                  <p className={`text-sm font-semibold mb-3 uppercase tracking-wide ${
+                    isDarkMode ? "text-gray-400" : "text-gray-600"
+                  }`}>Em Operação</p>
+                  <p className={`text-4xl font-bold mb-3 ${
+                    isDarkMode ? "text-white" : "text-gray-900"
+                  }`}>{operatingMachines}</p>
+                  <div className="flex items-center gap-2 text-sm text-green-600 font-medium">
+                    <span>{Math.round((operatingMachines/totalMachines)*100)}% ativas</span>
                   </div>
                 </div>
-              </CardContent>
-            </Card>
+                <div className={`w-16 h-16 rounded-2xl flex items-center justify-center ${
+                  isDarkMode ? "bg-green-900/30" : "bg-green-100"
+                }`}>
+                  <FaCheckCircle className={`text-2xl ${
+                    isDarkMode ? "text-green-400" : "text-green-600"
+                  }`} />
+                </div>
+              </div>
+            </div>
 
-            <Card className="shadow-lg">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-orange-600">Em Manutenção</p>
-                    <p className="text-3xl font-bold text-orange-800">{maintenanceMachines}</p>
-                    <p className="text-xs text-orange-600">Preventiva</p>
-                  </div>
-                  <div className="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center">
-                    <FaTools className="text-orange-600 text-xl" />
+            <div className={`rounded-2xl shadow-sm border-2 p-8 hover:shadow-lg transition-all duration-300 ${
+              isDarkMode ? "bg-gray-800" : "bg-white"
+            }`} style={{
+              borderColor: isDarkMode ? '#f97316' : '#f97316'
+            }}>
+              <div className="flex items-start justify-between mb-6">
+                <div className="flex-1">
+                  <p className={`text-sm font-semibold mb-3 uppercase tracking-wide ${
+                    isDarkMode ? "text-gray-400" : "text-gray-600"
+                  }`}>Em Manutenção</p>
+                  <p className={`text-4xl font-bold mb-3 ${
+                    isDarkMode ? "text-white" : "text-gray-900"
+                  }`}>{maintenanceMachines}</p>
+                  <div className="flex items-center gap-2 text-sm text-orange-600 font-medium">
+                    <span>Preventiva</span>
                   </div>
                 </div>
-              </CardContent>
-            </Card>
+                <div className={`w-16 h-16 rounded-2xl flex items-center justify-center ${
+                  isDarkMode ? "bg-orange-900/30" : "bg-orange-100"
+                }`}>
+                  <FaTools className={`text-2xl ${
+                    isDarkMode ? "text-orange-400" : "text-orange-600"
+                  }`} />
+                </div>
+              </div>
+            </div>
 
-            <Card className="shadow-lg">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-yellow-600">OEE Médio</p>
-                    <p className="text-3xl font-bold text-yellow-800">{averageOEE}%</p>
-                    <p className="text-xs text-yellow-600">+3.2% vs mês anterior</p>
-                  </div>
-                  <div className="w-12 h-12 bg-yellow-100 rounded-full flex items-center justify-center">
-                    <FaChartLine className="text-yellow-600 text-xl" />
+            <div className={`rounded-2xl shadow-sm border-2 p-8 hover:shadow-lg transition-all duration-300 ${
+              isDarkMode ? "bg-gray-800" : "bg-white"
+            }`} style={{
+              borderColor: isDarkMode ? '#eab308' : '#eab308'
+            }}>
+              <div className="flex items-start justify-between mb-6">
+                <div className="flex-1">
+                  <p className={`text-sm font-semibold mb-3 uppercase tracking-wide ${
+                    isDarkMode ? "text-gray-400" : "text-gray-600"
+                  }`}>OEE Médio</p>
+                  <p className={`text-4xl font-bold mb-3 ${
+                    isDarkMode ? "text-white" : "text-gray-900"
+                  }`}>{averageOEE}%</p>
+                  <div className="flex items-center gap-2 text-sm text-green-600 font-medium">
+                    <span>+3.2% vs mês anterior</span>
                   </div>
                 </div>
-              </CardContent>
-            </Card>
+                <div className={`w-16 h-16 rounded-2xl flex items-center justify-center ${
+                  isDarkMode ? "bg-yellow-900/30" : "bg-yellow-100"
+                }`}>
+                  <FaChartLine className={`text-2xl ${
+                    isDarkMode ? "text-yellow-400" : "text-yellow-600"
+                  }`} />
+                </div>
+              </div>
+            </div>
           </div>
 
           {/* Grid de Máquinas */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8 w-full">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
             {machinesData.map((machine) => {
-  const operadores = employeesData.filter(emp => emp.machineIds && emp.machineIds.includes(machine.id));
-  return (
-    <Card
-      key={machine.id}
-      className="bg-white rounded-2xl shadow-lg p-0 flex flex-col items-stretch transition-transform duration-300 hover:-translate-y-2 hover:shadow-2xl cursor-pointer border border-gray-100 group"
-      onClick={() => handleOpenDetails(machine)}
-    >
-      <div className="relative flex flex-col items-center pt-6 pb-2 px-6 bg-gradient-to-t from-white via-gray-50 to-[var(--accent)/10] rounded-t-2xl">
-        <Avatar
-          src={machine.image}
-          className={`w-20 h-20 border-4 shadow-lg mb-2 ${
-            machine.status === 'Operando' ? 'border-green-400' :
-            machine.status === 'Manutenção' ? 'border-yellow-400' :
-            machine.status === 'Parada' ? 'border-red-400' : 'border-gray-300'
-          }`}
-        />
-        <Chip 
-          label={machine.status}
-          color={getStatusColor(machine.status) as any}
-          size="small"
-          className="absolute top-4 right-4"
-        />
-      </div>
-      <div className="flex flex-col items-center px-6 pt-2 pb-4">
-        <h3 className="text-lg font-bold text-[var(--primary)] mb-1 flex items-center gap-2">
-          {getMachineIcon(machine.name)} {machine.name}
-        </h3>
-        <div className="flex flex-wrap gap-1 justify-center mb-1">
-          {operadores.length > 0 ? operadores.map(emp => (
-            <Chip key={emp.id} label={emp.name.split(' ')[0]} avatar={<Avatar src={emp.photo} />} size="small" />
-          )) : <span className="text-xs text-[var(--muted)]">Sem operador</span>}
-        </div>
-      </div>
-      <div className="flex flex-row items-center justify-between px-6 pb-4 gap-3">
-        <div className="flex flex-col items-center flex-1">
-          <span className="text-[10px] text-[var(--muted)]">OEE</span>
-          <span className="font-bold text-[var(--primary)] text-lg">{machine.oee}%</span>
-          <div className="w-full bg-gray-200 rounded-full h-1 mt-1">
-            <div
-              className="bg-gradient-to-r from-[var(--primary)] to-[var(--primary-dark)] h-1 rounded-full transition-all duration-300"
-              style={{ width: `${machine.oee}%` }}
-            ></div>
-          </div>
-        </div>
-        <div className="flex flex-col items-center flex-1">
-          <span className="text-[10px] text-[var(--muted)]">Vazão</span>
-          <span className="font-bold text-[var(--primary)] text-lg">{machine.throughput} un/h</span>
-        </div>
-      </div>
-      <div className="flex gap-2 px-6 pb-6 w-full mt-auto">
-        <Button
-          variant="outlined"
-          startIcon={<FaEye />}
-          size="small"
-          onClick={(e) => {
-            e.stopPropagation();
-            handleOpenDetails(machine);
-          }}
-          sx={{
-            color: 'var(--primary)',
-            borderColor: 'var(--primary)',
-            '&:hover': {
-              backgroundColor: 'var(--primary)',
-              color: 'white',
-              borderColor: 'var(--primary)',
-            },
-          }}
-          fullWidth
-        >
-          Ver
-        </Button>
-        <Button
-          variant="outlined"
-          startIcon={<FaEdit />}
-          size="small"
-          onClick={(e) => {
-            e.stopPropagation();
-            handleOpenEdit(machine);
-          }}
-          sx={{
-            color: 'var(--primary)',
-            borderColor: 'var(--primary)',
-            '&:hover': {
-              backgroundColor: 'var(--primary)',
-              color: 'white',
-              borderColor: 'var(--primary)',
-            },
-          }}
-          fullWidth
-        >
-          Editar
-        </Button>
-      </div>
-    </Card>
-  );
-})}
-          </div>
-        </div>
+              const operadores = employeesData.filter(emp => emp.machineIds && emp.machineIds.includes(machine.id));
+              return (
+                <div
+                  key={machine.id}
+                  className={`rounded-2xl shadow-sm border p-8 hover:shadow-lg transition-all duration-300 cursor-pointer ${
+                    isDarkMode ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"
+                  }`}
+                  onClick={() => handleOpenDetails(machine)}
+                >
+                  <div className="flex items-start justify-between mb-6">
+                    <div className="flex items-center gap-4">
+                      <Avatar
+                        src={machine.image}
+                        className={`w-16 h-16 border-4 shadow-lg ${
+                          machine.status === 'Operando' ? 'border-green-400' :
+                          machine.status === 'Manutenção' ? 'border-yellow-400' :
+                          machine.status === 'Parada' ? 'border-red-400' : 'border-gray-300'
+                        }`}
+                      />
+                      <div>
+                        <h3 className={`text-xl font-bold mb-2 ${
+                          isDarkMode ? "text-white" : "text-gray-900"
+                        }`}>{machine.name}</h3>
+                        <p className={`text-sm ${
+                          isDarkMode ? "text-gray-400" : "text-gray-600"
+                        }`}>Máquina de Produção</p>
+                      </div>
+                    </div>
+                    <Chip 
+                      label={machine.status}
+                      color={getStatusColor(machine.status) as any}
+                      size="small"
+                    />
+                  </div>
 
+                  <div className="mb-6">
+                    <div className="flex flex-wrap gap-2 mb-4">
+                      {operadores.length > 0 ? operadores.map(emp => (
+                        <Chip key={emp.id} label={emp.name.split(' ')[0]} avatar={<Avatar src={emp.photo} />} size="small" />
+                      )) : <span className={`text-xs ${
+                        isDarkMode ? "text-gray-400" : "text-gray-600"
+                      }`}>Sem operador</span>}
+                    </div>
+                    
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className={`text-center p-4 rounded-2xl ${
+                        isDarkMode ? "bg-gray-700/50" : "bg-gray-50"
+                      }`}>
+                        <p className={`text-xs mb-1 ${
+                          isDarkMode ? "text-gray-400" : "text-gray-600"
+                        }`}>OEE</p>
+                        <p className={`text-2xl font-bold ${
+                          isDarkMode ? "text-white" : "text-gray-900"
+                        }`}>{machine.oee}%</p>
+                        <div className="w-full bg-gray-200 rounded-full h-1 mt-2">
+                          <div
+                            className="bg-gradient-to-r from-[var(--primary)] to-[var(--primary-dark)] h-1 rounded-full transition-all duration-300"
+                            style={{ width: `${machine.oee}%` }}
+                          ></div>
+                        </div>
+                      </div>
+                      <div className={`text-center p-4 rounded-2xl ${
+                        isDarkMode ? "bg-gray-700/50" : "bg-gray-50"
+                      }`}>
+                        <p className={`text-xs mb-1 ${
+                          isDarkMode ? "text-gray-400" : "text-gray-600"
+                        }`}>Vazão</p>
+                        <p className={`text-2xl font-bold ${
+                          isDarkMode ? "text-white" : "text-gray-900"
+                        }`}>{machine.throughput}</p>
+                        <p className={`text-xs ${
+                          isDarkMode ? "text-gray-400" : "text-gray-600"
+                        }`}>un/h</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outlined"
+                      startIcon={<FaEye />}
+                      size="small"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleOpenDetails(machine);
+                      }}
+                      sx={{
+                        color: 'var(--primary)',
+                        borderColor: 'var(--primary)',
+                        fontSize: '0.875rem',
+                        textTransform: 'none',
+                        py: 2,
+                        borderRadius: '12px',
+                        '&:hover': {
+                          backgroundColor: 'var(--primary)',
+                          color: 'white',
+                          borderColor: 'var(--primary)',
+                        },
+                      }}
+                      fullWidth
+                    >
+                      Ver
+                    </Button>
+                    <Button
+                      variant="outlined"
+                      startIcon={<FaEdit />}
+                      size="small"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleOpenEdit(machine);
+                      }}
+                      sx={{
+                        color: 'var(--primary)',
+                        borderColor: 'var(--primary)',
+                        fontSize: '0.875rem',
+                        textTransform: 'none',
+                        py: 2,
+                        borderRadius: '12px',
+                        '&:hover': {
+                          backgroundColor: 'var(--primary)',
+                          color: 'white',
+                          borderColor: 'var(--primary)',
+                        },
+                      }}
+                      fullWidth
+                    >
+                      Editar
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+        </main>
+
+        {/* Modais */}
         <Dialog
           open={showDetailsModal}
           onClose={handleCloseDetails}
@@ -338,121 +482,79 @@ const Maquinas: React.FC = () => {
               </DialogTitle>
 
               <DialogContent className="p-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-4">
-                    <h4 className="text-lg font-semibold text-[var(--primary)]">Operadores/Funcionários</h4>
-                    <div className="flex flex-wrap gap-2">
-                      {(() => {
-                        try {
-                          // @ts-ignore
-                          const { employeesData } = require('./Funcionarios');
-                          const operadores = employeesData.filter((emp: any) => emp.machineIds.includes(selectedMachine.id));
-                          if (operadores.length === 0) return <span className="text-sm text-[var(--muted)]">Nenhum funcionário associado.</span>;
-                          return operadores.map((emp: any) => (
-                            <Chip key={emp.id} label={emp.name} avatar={<Avatar src={emp.photo} />} />
-                          ));
-                        } catch (e) {
-                          return <span className="text-sm text-[var(--muted)]">Funcionários não encontrados.</span>;
-                        }
-                      })()}
-                    </div>
-                  </div>
-                  <div className="space-y-4">
-                    <div className="flex items-center gap-4">
-                      <Avatar
-                        src={selectedMachine.image}
-                        className="w-24 h-24 border-4 border-[var(--primary)]"
-                      />
+                <div className="space-y-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-4">
                       <div>
-  <h3 className="text-xl font-bold text-[var(--text)] mb-2">
-  {selectedMachine.name}
-</h3>
-<h5 className="text-md font-semibold text-[var(--primary)] mb-1">Operadores / Funcionários</h5>
-<div className="flex flex-wrap gap-2 mb-2">
-  {(() => {
-    const operadores = employeesData.filter(emp => emp.machineIds && emp.machineIds.includes(selectedMachine.id));
-    if (operadores.length === 0) return <span className="text-sm text-[var(--muted)]">Nenhum operador associado.</span>;
-    return operadores.map(emp => (
-      <Chip key={emp.id} label={emp.name} avatar={<Avatar src={emp.photo} />} />
-    ));
-  })()}
-</div>
-<Chip 
-  label={selectedMachine.status}
-  color={getStatusColor(selectedMachine.status) as any}
-/>
-</div>
+                        <h3 className="text-lg font-semibold text-[var(--primary)] mb-3">Informações Básicas</h3>
+                        <div className="space-y-3">
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">Nome:</span>
+                            <span className="font-medium">{selectedMachine.name}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">Modelo:</span>
+                            <span className="font-medium">{selectedMachine.model}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">Status:</span>
+                            <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                              selectedMachine.status === 'Ativa' 
+                                ? 'bg-green-100 text-green-800' 
+                                : 'bg-red-100 text-red-800'
+                            }`}>
+                              {selectedMachine.status}
+                            </span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">Departamento:</span>
+                            <span className="font-medium">{selectedMachine.department}</span>
+                          </div>
+                        </div>
+                      </div>
                     </div>
 
-                    <div className="space-y-3">
-                      <div className="p-3 bg-gray-50 rounded-lg">
-                        <div className="flex items-center gap-2 mb-2">
-                          <FaChartLine className="text-[var(--primary)]" />
-                          <span className="text-sm font-medium text-[var(--text)]">OEE (Overall Equipment Effectiveness)</span>
+                    <div className="space-y-4">
+                      <div>
+                        <h3 className="text-lg font-semibold text-[var(--primary)] mb-3">Métricas</h3>
+                        <div className="space-y-3">
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">OEE:</span>
+                            <span className="font-medium">{selectedMachine.oee}%</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">Eficiência:</span>
+                            <span className="font-medium">{selectedMachine.efficiency}%</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">Produção:</span>
+                            <span className="font-medium">{selectedMachine.production} unidades</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">Última Manutenção:</span>
+                            <span className="font-medium">{selectedMachine.lastMaintenance}</span>
+                          </div>
                         </div>
-                        <p className="text-sm text-[var(--muted)]">{selectedMachine.oee}%</p>
-                      </div>
-
-                      <div className="p-3 bg-gray-50 rounded-lg">
-                        <div className="flex items-center gap-2 mb-2">
-                          <FaIndustry className="text-[var(--primary)]" />
-                          <span className="text-sm font-medium text-[var(--text)]">Vazão</span>
-                        </div>
-                        <p className="text-sm text-[var(--muted)]">{selectedMachine.throughput} unidades/hora</p>
-                      </div>
-
-                      <div className="p-3 bg-gray-50 rounded-lg">
-                        <div className="flex items-center gap-2 mb-2">
-                          <FaCog className="text-[var(--primary)]" />
-                          <span className="text-sm font-medium text-[var(--text)]">Status</span>
-                        </div>
-                        <p className="text-sm text-[var(--muted)]">{selectedMachine.status}</p>
                       </div>
                     </div>
                   </div>
 
-                  <div className="space-y-4">
-                    <h4 className="text-lg font-semibold text-[var(--primary)]">Gráfico de Performance</h4>
-<div className="flex flex-wrap gap-2 mb-2">
-  {(() => {
-    const operadores = employeesData.filter(emp => emp.machineIds && emp.machineIds.includes(selectedMachine.id));
-    if (operadores.length === 0) return <span className="text-sm text-[var(--muted)]">Nenhum operador associado.</span>;
-    return operadores.map(emp => (
-      <Chip key={emp.id} label={emp.name} avatar={<Avatar src={emp.photo} />} />
-    ));
-  })()}
-</div>
-                    <div className="h-48 bg-gradient-to-br from-[var(--accent)] to-white rounded-lg flex items-center justify-center border border-gray-100">
-                      <div className="text-center">
-                        <div className="w-20 h-20 bg-[var(--primary)] rounded-full flex items-center justify-center mx-auto mb-4">
-                          <FaChartLine className="text-white text-2xl" />
-                        </div>
-                        <h3 className="text-lg font-semibold text-[var(--text)] mb-2">Performance da Máquina</h3>
-                        <p className="text-sm text-[var(--muted)]">Gráfico de eficiência e produção</p>
-                      </div>
-                    </div>
-
-                    <div className="space-y-2">
-                      <h4 className="text-lg font-semibold text-[var(--primary)]">Alertas Recentes</h4>
+                  <div>
+                    <h3 className="text-lg font-semibold text-[var(--primary)] mb-3">Histórico de Manutenção</h3>
+                    <div className="bg-gray-50 rounded-lg p-4">
                       <div className="space-y-2">
-                        {selectedMachine.status === 'Parada' && (
-                          <div className="flex items-center gap-2 p-2 bg-red-50 rounded-lg border border-red-200">
-                            <FaExclamationTriangle className="text-red-500" />
-                            <span className="text-sm text-red-700">Máquina parada - Verificar equipamento</span>
-                          </div>
-                        )}
-                        {selectedMachine.status === 'Manutenção' && (
-                          <div className="flex items-center gap-2 p-2 bg-yellow-50 rounded-lg border border-yellow-200">
-                            <FaTools className="text-yellow-500" />
-                            <span className="text-sm text-yellow-700">Manutenção em andamento</span>
-                          </div>
-                        )}
-                        {selectedMachine.status === 'Operando' && (
-                          <div className="flex items-center gap-2 p-2 bg-green-50 rounded-lg border border-green-200">
-                            <FaCheckCircle className="text-green-500" />
-                            <span className="text-sm text-green-700">Máquina operando normalmente</span>
-                          </div>
-                        )}
+                        <div className="flex justify-between items-center py-2 border-b border-gray-200">
+                          <span className="text-sm text-gray-600">Manutenção Preventiva</span>
+                          <span className="text-sm font-medium">15/01/2024</span>
+                        </div>
+                        <div className="flex justify-between items-center py-2 border-b border-gray-200">
+                          <span className="text-sm text-gray-600">Troca de Filtros</span>
+                          <span className="text-sm font-medium">10/01/2024</span>
+                        </div>
+                        <div className="flex justify-between items-center py-2">
+                          <span className="text-sm text-gray-600">Calibração</span>
+                          <span className="text-sm font-medium">05/01/2024</span>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -460,15 +562,30 @@ const Maquinas: React.FC = () => {
               </DialogContent>
 
               <DialogActions className="p-6">
-                <div className="flex gap-2 w-full justify-end">
+                <div className="flex gap-3 w-full justify-end">
+                  <Button
+                    variant="outlined"
+                    onClick={handleCloseDetails}
+                    sx={{
+                      color: 'var(--primary)',
+                      borderColor: 'var(--primary)',
+                      '&:hover': {
+                        backgroundColor: 'var(--primary)',
+                        color: 'white',
+                        borderColor: 'var(--primary)',
+                      },
+                    }}
+                  >
+                    Fechar
+                  </Button>
                   <Button
                     variant="contained"
-                    startIcon={<FaEdit />}
-                    size="small"
-                    onClick={() => handleOpenEdit(selectedMachine)}
+                    onClick={() => {
+                      handleCloseDetails();
+                      handleOpenEdit(selectedMachine);
+                    }}
                     sx={{
                       backgroundColor: 'var(--primary)',
-                      color: 'white',
                       '&:hover': {
                         backgroundColor: 'var(--primary-dark)',
                       },
@@ -478,12 +595,12 @@ const Maquinas: React.FC = () => {
                   </Button>
                   <Button
                     variant="contained"
-                    startIcon={<FaTrash />}
-                    size="small"
-                    onClick={handleDeleteMachine}
+                    onClick={() => {
+                      handleCloseDetails();
+                      handleDeleteMachine();
+                    }}
                     sx={{
                       backgroundColor: '#dc2626',
-                      color: 'white',
                       '&:hover': {
                         backgroundColor: '#b91c1c',
                       },
@@ -497,18 +614,16 @@ const Maquinas: React.FC = () => {
           )}
         </Dialog>
 
-        {/* Modal de Formulário */}
-                  <CUDModal
-            open={showFormModal}
-            onClose={() => setShowFormModal(false)}
-            mode={formMode}
-            title={formMode === 'create' ? 'Adicionar Nova Máquina' : 'Editar Máquina'}
-            fields={machineFields}
-            initialData={selectedMachineForEdit || {}}
-            onSubmit={handleSubmitMachine}
-            entityType="machine"
-          />
-      </main>
+        <CUDModal
+          open={showFormModal}
+          onClose={() => setShowFormModal(false)}
+          mode={formMode}
+          title={formMode === 'create' ? 'Adicionar Nova Máquina' : 'Editar Máquina'}
+          fields={machineFields}
+          initialData={selectedMachineForEdit || {}}
+          onSubmit={handleSubmitMachine}
+          entityType="machine"
+        />
     </div>
   );
 };

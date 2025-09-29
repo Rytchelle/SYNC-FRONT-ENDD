@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Header, PageHeader } from '../../components/layout';
+import React, { useState, useEffect } from 'react';
+import { Header, Sidebar } from '../../components/layout';
 import { Card, CardContent, Button, Dialog, DialogTitle, DialogContent, DialogActions, TextField, FormControl, InputLabel, Select, MenuItem, Chip } from '@mui/material';
 import {
   FaUsers, FaChartLine, FaPlus, FaEdit, FaTrash, FaEye,
@@ -20,6 +20,16 @@ import type { Department } from '../../data/departamentosData';
 const Departamentos: React.FC = () => {
   console.log('Departamentos component is rendering');
   
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem("theme");
+      if (saved) return saved === "dark";
+      return window.matchMedia("(prefers-color-scheme: dark)").matches;
+    } catch {
+      return false;
+    }
+  });
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
   const [selectedDepartment, setSelectedDepartment] = useState<Department | null>(null);
@@ -47,6 +57,35 @@ const Departamentos: React.FC = () => {
     console.log('Criando novo setor para o departamento:', selectedDepartment?.name);
     setShowSectorModal(false);
   };
+
+  // Sincronizar com o tema do Header
+  useEffect(() => {
+    const checkTheme = () => {
+      const isDark = document.documentElement.classList.contains('dark');
+      setIsDarkMode(isDark);
+    };
+
+    // Verificar tema inicial
+    checkTheme();
+
+    // Observar mudanças no tema
+    const observer = new MutationObserver(checkTheme);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class']
+    });
+
+    // Também escutar mudanças no localStorage
+    const handleStorageChange = () => {
+      checkTheme();
+    };
+    window.addEventListener('storage', handleStorageChange);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('storage', handleStorageChange);
+    };
+  }, []);
 
   
   const filteredDepartments = departments.filter(dept => {
@@ -83,190 +122,302 @@ const Departamentos: React.FC = () => {
   };
 
   return (
-    <div className="w-screen min-h-screen flex flex-col bg-white">
+    <div className="w-screen min-h-screen" style={{ background: 'var(--bg-gradient)' }}>
       <Header />
-      <main className="flex-1 w-full px-4 md:px-10 py-8 flex flex-col items-center bg-gradient-to-br from-[var(--bg)] via-[var(--accent)] to-[var(--primary)/10]">
-        <div className="w-full max-w-7xl">
-          <PageHeader 
-            title="Departamentos"
-            subtitle="Gestão e monitoramento dos departamentos da empresa"
-          />
+      <Sidebar 
+        isCollapsed={sidebarCollapsed} 
+        onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
+      />
+      <main className={`transition-all duration-300 pt-16 ${
+        sidebarCollapsed ? 'ml-16' : 'ml-64'
+      }`}>
+        <div className="p-6 min-h-screen" style={{ background: 'var(--bg-gradient)' }}>
+          {/* Monday.com Style Header */}
+          <div className={`rounded-2xl shadow-sm border p-8 mb-8 ${
+            isDarkMode ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"
+          }`}>
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className={`text-3xl font-bold mb-2 ${
+                  isDarkMode ? "text-white" : "text-gray-900"
+                }`}>Departamentos</h1>
+                <p className={`text-base ${
+                  isDarkMode ? "text-gray-400" : "text-gray-600"
+                }`}>Gestão e monitoramento dos departamentos da empresa</p>
+              </div>
+            </div>
+          </div>
 
           {/* Filtros */}
-          <Card className="mb-6 shadow-lg">
-            <CardContent className="p-6">
-              <div className="flex items-center gap-2 mb-4">
-                <FaFilter className="text-[var(--primary)] text-lg" />
-                <h2 className="text-lg font-semibold text-[var(--primary)]">Filtros e Controles</h2>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <TextField
-                  placeholder="Buscar departamentos..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  size="small"
-                  fullWidth
-                />
-                
-                <FormControl size="small" fullWidth>
-                  <InputLabel>Status</InputLabel>
-                  <Select
-                    value={filterStatus}
-                    onChange={(e) => setFilterStatus(e.target.value)}
-                    label="Status"
-                  >
-                    <MenuItem value="all">Todos</MenuItem>
-                    <MenuItem value="active">Ativos</MenuItem>
-                    <MenuItem value="inactive">Inativos</MenuItem>
-                    <MenuItem value="maintenance">Em Manutenção</MenuItem>
-                  </Select>
-                </FormControl>
-
-                <Button
-                  variant="contained"
-                  startIcon={<FaPlus />}
-                  onClick={handleOpenCreate}
-                  sx={{
-                    backgroundColor: 'var(--primary)',
-                    color: 'white',
+          <div className={`rounded-2xl shadow-sm border p-8 mb-8 hover:shadow-lg transition-all duration-300 ${
+            isDarkMode ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"
+          }`}>
+            <h3 className={`text-xl font-bold mb-6 ${
+              isDarkMode ? "text-white" : "text-gray-900"
+            }`}>Filtros e Controles</h3>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <TextField
+                placeholder="Buscar departamentos..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                size="small"
+                fullWidth
+                sx={{
+                  '& .MuiOutlinedInput-root': {
+                    backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'white',
                     '&:hover': {
-                      backgroundColor: 'var(--primary-dark)',
+                      '& .MuiOutlinedInput-notchedOutline': {
+                        borderColor: 'var(--primary)',
+                      },
+                    },
+                  },
+                }}
+              />
+              
+              <FormControl size="small" fullWidth>
+                <InputLabel sx={{ color: isDarkMode ? 'rgba(255, 255, 255, 0.7)' : 'inherit' }}>Status</InputLabel>
+                <Select
+                  value={filterStatus}
+                  onChange={(e) => setFilterStatus(e.target.value)}
+                  label="Status"
+                  sx={{
+                    backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'white',
+                    '&:hover': {
+                      '& .MuiOutlinedInput-notchedOutline': {
+                        borderColor: 'var(--primary)',
+                      },
                     },
                   }}
                 >
-                  Novo Departamento
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+                  <MenuItem value="all">Todos</MenuItem>
+                  <MenuItem value="active">Ativos</MenuItem>
+                  <MenuItem value="inactive">Inativos</MenuItem>
+                  <MenuItem value="maintenance">Em Manutenção</MenuItem>
+                </Select>
+              </FormControl>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-            <Card className="shadow-lg">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-blue-600">Total de Departamentos</p>
-                    <p className="text-3xl font-bold text-blue-800">{departments.length}</p>
-                    <p className="text-xs text-blue-600">{activeDepartments} ativos</p>
-                  </div>
-                  <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
-                    <FaBuilding className="text-blue-600 text-xl" />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="shadow-lg">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-green-600">Total de Funcionários</p>
-                    <p className="text-3xl font-bold text-green-800">{totalEmployees}</p>
-                    <p className="text-xs text-green-600">+12 este mês</p>
-                  </div>
-                  <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
-                    <FaUsers className="text-green-600 text-xl" />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="shadow-lg">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-yellow-600">Orçamento Total</p>
-                    <p className="text-3xl font-bold text-yellow-800">R$ {(totalBudget / 1000).toFixed(0)}k</p>
-                    <p className="text-xs text-yellow-600">+5.2% vs mês anterior</p>
-                  </div>
-                  <div className="w-12 h-12 bg-yellow-100 rounded-full flex items-center justify-center">
-                    <FaDollarSign className="text-yellow-600 text-xl" />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="shadow-lg">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-red-600">Em Manutenção</p>
-                    <p className="text-3xl font-bold text-red-800">{maintenanceDepartments}</p>
-                    <p className="text-xs text-red-600">1 departamento</p>
-                  </div>
-                  <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center">
-                    <FaTools className="text-red-600 text-xl" />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+              <Button
+                variant="contained"
+                startIcon={<FaPlus />}
+                onClick={handleOpenCreate}
+                sx={{
+                  backgroundColor: 'var(--primary)',
+                  color: 'white',
+                  fontSize: '0.875rem',
+                  textTransform: 'none',
+                  py: 2,
+                  borderRadius: '12px',
+                  '&:hover': {
+                    backgroundColor: 'var(--primary-dark)',
+                  },
+                }}
+              >
+                Novo Departamento
+              </Button>
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {/* KPI Cards Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-8">
+            <div className={`rounded-2xl shadow-sm border-2 p-8 hover:shadow-lg transition-all duration-300 ${
+              isDarkMode ? "bg-gray-800" : "bg-white"
+            }`} style={{
+              borderColor: isDarkMode ? '#3b82f6' : '#3b82f6'
+            }}>
+              <div className="flex items-start justify-between mb-6">
+                <div className="flex-1">
+                  <p className={`text-sm font-semibold mb-3 uppercase tracking-wide ${
+                    isDarkMode ? "text-gray-400" : "text-gray-600"
+                  }`}>Total de Departamentos</p>
+                  <p className={`text-4xl font-bold mb-3 ${
+                    isDarkMode ? "text-white" : "text-gray-900"
+                  }`}>{departments.length}</p>
+                  <div className="flex items-center gap-2 text-sm text-green-600 font-medium">
+                    <span>{activeDepartments} ativos</span>
+                  </div>
+                </div>
+                <div className={`w-16 h-16 rounded-2xl flex items-center justify-center ${
+                  isDarkMode ? "bg-blue-900/30" : "bg-blue-100"
+                }`}>
+                  <FaBuilding className={`text-2xl ${
+                    isDarkMode ? "text-blue-400" : "text-blue-600"
+                  }`} />
+                </div>
+              </div>
+            </div>
+
+            <div className={`rounded-2xl shadow-sm border-2 p-8 hover:shadow-lg transition-all duration-300 ${
+              isDarkMode ? "bg-gray-800" : "bg-white"
+            }`} style={{
+              borderColor: isDarkMode ? '#10b981' : '#10b981'
+            }}>
+              <div className="flex items-start justify-between mb-6">
+                <div className="flex-1">
+                  <p className={`text-sm font-semibold mb-3 uppercase tracking-wide ${
+                    isDarkMode ? "text-gray-400" : "text-gray-600"
+                  }`}>Total de Funcionários</p>
+                  <p className={`text-4xl font-bold mb-3 ${
+                    isDarkMode ? "text-white" : "text-gray-900"
+                  }`}>{totalEmployees}</p>
+                  <div className="flex items-center gap-2 text-sm text-green-600 font-medium">
+                    <span>+12 este mês</span>
+                  </div>
+                </div>
+                <div className={`w-16 h-16 rounded-2xl flex items-center justify-center ${
+                  isDarkMode ? "bg-green-900/30" : "bg-green-100"
+                }`}>
+                  <FaUsers className={`text-2xl ${
+                    isDarkMode ? "text-green-400" : "text-green-600"
+                  }`} />
+                </div>
+              </div>
+            </div>
+
+            <div className={`rounded-2xl shadow-sm border-2 p-8 hover:shadow-lg transition-all duration-300 ${
+              isDarkMode ? "bg-gray-800" : "bg-white"
+            }`} style={{
+              borderColor: isDarkMode ? '#f59e0b' : '#f59e0b'
+            }}>
+              <div className="flex items-start justify-between mb-6">
+                <div className="flex-1">
+                  <p className={`text-sm font-semibold mb-3 uppercase tracking-wide ${
+                    isDarkMode ? "text-gray-400" : "text-gray-600"
+                  }`}>Orçamento Total</p>
+                  <p className={`text-4xl font-bold mb-3 ${
+                    isDarkMode ? "text-white" : "text-gray-900"
+                  }`}>R$ {(totalBudget / 1000).toFixed(0)}k</p>
+                  <div className="flex items-center gap-2 text-sm text-green-600 font-medium">
+                    <span>+5.2% vs mês anterior</span>
+                  </div>
+                </div>
+                <div className={`w-16 h-16 rounded-2xl flex items-center justify-center ${
+                  isDarkMode ? "bg-yellow-900/30" : "bg-yellow-100"
+                }`}>
+                  <FaDollarSign className={`text-2xl ${
+                    isDarkMode ? "text-yellow-400" : "text-yellow-600"
+                  }`} />
+                </div>
+              </div>
+            </div>
+
+            <div className={`rounded-2xl shadow-sm border-2 p-8 hover:shadow-lg transition-all duration-300 ${
+              isDarkMode ? "bg-gray-800" : "bg-white"
+            }`} style={{
+              borderColor: isDarkMode ? '#ef4444' : '#ef4444'
+            }}>
+              <div className="flex items-start justify-between mb-6">
+                <div className="flex-1">
+                  <p className={`text-sm font-semibold mb-3 uppercase tracking-wide ${
+                    isDarkMode ? "text-gray-400" : "text-gray-600"
+                  }`}>Em Manutenção</p>
+                  <p className={`text-4xl font-bold mb-3 ${
+                    isDarkMode ? "text-white" : "text-gray-900"
+                  }`}>{maintenanceDepartments}</p>
+                  <div className="flex items-center gap-2 text-sm text-red-600 font-medium">
+                    <span>1 departamento</span>
+                  </div>
+                </div>
+                <div className={`w-16 h-16 rounded-2xl flex items-center justify-center ${
+                  isDarkMode ? "bg-red-900/30" : "bg-red-100"
+                }`}>
+                  <FaTools className={`text-2xl ${
+                    isDarkMode ? "text-red-400" : "text-red-600"
+                  }`} />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Grid de Departamentos */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {filteredDepartments.map((department) => (
-              <Card key={department.id} className="shadow-lg border-0 bg-gradient-to-br from-white to-[var(--accent)] hover:shadow-xl transition-all duration-300 transform hover:scale-105">
-                <CardContent className="p-6">
-                  <div className="flex items-start justify-between mb-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 bg-[var(--primary)] rounded-full flex items-center justify-center">
-                        <div className="text-white text-xl">
-                          {(() => { const Icon = getDepartmentIcon(department.name); return <Icon />; })()}
-                        </div>
+              <div key={department.id} className={`rounded-2xl shadow-sm border p-8 hover:shadow-lg transition-all duration-300 ${
+                isDarkMode ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"
+              }`}>
+                <div className="flex items-start justify-between mb-6">
+                  <div className="flex items-center gap-4">
+                    <div className={`w-16 h-16 rounded-2xl flex items-center justify-center ${
+                      isDarkMode ? "bg-blue-900/30" : "bg-blue-100"
+                    }`}>
+                      <div className={`text-2xl ${
+                        isDarkMode ? "text-blue-400" : "text-blue-600"
+                      }`}>
+                        {(() => { const Icon = getDepartmentIcon(department.name); return <Icon />; })()}
                       </div>
-                      <div>
-                        <h3 className="text-lg font-semibold text-[var(--text)]">{department.name}</h3>
-                        <p className="text-sm text-[var(--muted)]">{department.location}</p>
-                      </div>
                     </div>
-                    <Chip 
-                      label={department.status === 'active' ? 'Ativo' : department.status === 'maintenance' ? 'Manutenção' : 'Inativo'}
-                      color={department.status === 'active' ? 'success' : department.status === 'maintenance' ? 'warning' : 'error' as any}
-                      size="small"
-                    />
-                  </div>
-
-                  <p className="text-sm text-[var(--text)] mb-4 line-clamp-2">
-                    {department.description}
-                  </p>
-
-                  <div className="grid grid-cols-2 gap-4 mb-4">
-                    <div className="text-center p-3 bg-gray-50 rounded-lg">
-                      <p className="text-2xl font-bold text-[var(--primary)]">{department.employees}</p>
-                      <p className="text-xs text-[var(--muted)]">Funcionários</p>
-                    </div>
-                    <div className="text-center p-3 bg-gray-50 rounded-lg">
-                      <p className="text-2xl font-bold text-[var(--primary)]">{department.sectors.length}</p>
-                      <p className="text-xs text-[var(--muted)]">Setores</p>
+                    <div>
+                      <h3 className={`text-xl font-bold mb-2 ${
+                        isDarkMode ? "text-white" : "text-gray-900"
+                      }`}>{department.name}</h3>
+                      <p className={`text-sm ${
+                        isDarkMode ? "text-gray-400" : "text-gray-600"
+                      }`}>{department.location}</p>
                     </div>
                   </div>
+                  <Chip 
+                    label={department.status === 'active' ? 'Ativo' : department.status === 'maintenance' ? 'Manutenção' : 'Inativo'}
+                    color={department.status === 'active' ? 'success' : department.status === 'maintenance' ? 'warning' : 'error' as any}
+                    size="small"
+                  />
+                </div>
 
-                  <div className="flex gap-2">
-                    <Button
-                      variant="outlined"
-                      startIcon={<FaEye />}
-                      size="small"
-                      onClick={() => setSelectedDepartment(department)}
-                      sx={{
-                        color: 'var(--primary)',
-                        borderColor: 'var(--primary)',
-                        '&:hover': {
-                          backgroundColor: 'var(--primary)',
-                          color: 'white',
-                          borderColor: 'var(--primary)',
-                        },
-                      }}
-                      fullWidth
-                    >
-                      Ver Detalhes
-                    </Button>
+                <p className={`text-sm mb-6 line-clamp-2 ${
+                  isDarkMode ? "text-gray-300" : "text-gray-700"
+                }`}>
+                  {department.description}
+                </p>
+
+                <div className="grid grid-cols-2 gap-4 mb-6">
+                  <div className={`text-center p-4 rounded-2xl ${
+                    isDarkMode ? "bg-gray-700/50" : "bg-gray-50"
+                  }`}>
+                    <p className={`text-2xl font-bold mb-1 ${
+                      isDarkMode ? "text-white" : "text-gray-900"
+                    }`}>{department.employees}</p>
+                    <p className={`text-xs ${
+                      isDarkMode ? "text-gray-400" : "text-gray-600"
+                    }`}>Funcionários</p>
                   </div>
-                </CardContent>
-              </Card>
+                  <div className={`text-center p-4 rounded-2xl ${
+                    isDarkMode ? "bg-gray-700/50" : "bg-gray-50"
+                  }`}>
+                    <p className={`text-2xl font-bold mb-1 ${
+                      isDarkMode ? "text-white" : "text-gray-900"
+                    }`}>{department.sectors.length}</p>
+                    <p className={`text-xs ${
+                      isDarkMode ? "text-gray-400" : "text-gray-600"
+                    }`}>Setores</p>
+                  </div>
+                </div>
+
+                <Button
+                  variant="outlined"
+                  startIcon={<FaEye />}
+                  onClick={() => setSelectedDepartment(department)}
+                  sx={{
+                    color: 'var(--primary)',
+                    borderColor: 'var(--primary)',
+                    fontSize: '0.875rem',
+                    textTransform: 'none',
+                    py: 2,
+                    borderRadius: '12px',
+                    '&:hover': {
+                      backgroundColor: 'var(--primary)',
+                      color: 'white',
+                      borderColor: 'var(--primary)',
+                    },
+                  }}
+                  fullWidth
+                >
+                  Ver Detalhes
+                </Button>
+              </div>
             ))}
           </div>
         </div>
+      </main>
 
-        <Dialog
+      <Dialog
           open={!!selectedDepartment}
           onClose={() => setSelectedDepartment(null)}
           maxWidth="md"
@@ -459,7 +610,6 @@ const Departamentos: React.FC = () => {
           onSubmit={handleSubmitSector}
           entityType="department"
         />
-      </main>
     </div>
   );
 };

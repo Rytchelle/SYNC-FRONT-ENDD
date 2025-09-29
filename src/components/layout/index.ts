@@ -4,3 +4,4 @@ export { default as Header } from './Header';
 export { default as PageHeader } from './PageHeader';
 export { default as MainLayout } from './MainLayout';
 export { default as LandingHeader } from './LandingHeader';
+export { default as Sidebar } from './Sidebar';

@@ -1,4 +1,5 @@
 import React, { Suspense, lazy } from 'react';
+import { ThemeProvider, createTheme } from '@mui/material/styles';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import './styles/base/reset.css';
 import { NotificationSystem } from './components/system';
@@ -26,12 +27,53 @@ const Contato = lazy(() => import('./pages/public/Contato'));
 const Diferenciais = lazy(() => import('./pages/public/Diferenciais'));
 
 const App: React.FC = () => {
+  const theme = createTheme({
+    components: {
+      MuiButton: {
+        styleOverrides: {
+          root: {
+            borderRadius: '12px',
+            textTransform: 'none',
+            transition: 'transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, color 0.2s ease',
+            transform: 'translateY(0)',
+            '&:hover': {
+              transform: 'translateY(-2px)',
+              boxShadow: '0 6px 12px rgba(0,0,0,0.15)',
+            },
+            '&.MuiButton-containedPrimary': {
+              backgroundColor: 'var(--primary)',
+              color: '#fff',
+              '&:hover': {
+                backgroundColor: 'var(--primary-dark)',
+                boxShadow: '0 6px 12px rgba(0,0,0,0.15)',
+              },
+            },
+            '&.MuiButton-outlinedPrimary': {
+              color: '#fff',
+              backgroundColor: 'var(--primary)',
+              borderColor: 'var(--primary)',
+              '& .MuiButton-startIcon': {
+                color: 'inherit',
+              },
+              '&:hover': {
+                backgroundColor: 'var(--primary-dark)',
+                borderColor: 'var(--primary-dark)',
+                color: '#fff',
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+
   return (
     <NotificationSystem>
-      <Router>
-        <div className="min-h-screen">
-          <Suspense fallback={<PageLoader />}>
-            <Routes>
+      <ThemeProvider theme={theme}>
+        <Router>
+          <div className="min-h-screen">
+            <Suspense fallback={<PageLoader />}>
+              <Routes>
                 <Route path="/" element={<LandingPage />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/dashboard" element={<Dashboard />} />
@@ -51,10 +93,11 @@ const App: React.FC = () => {
                 <Route path="/sobre" element={<Sobre />} />
                 <Route path="/contato" element={<Contato />} />
                 <Route path="*" element={<NotFound />} />
-            </Routes>
-          </Suspense>
-        </div>
-      </Router>
+              </Routes>
+            </Suspense>
+          </div>
+        </Router>
+      </ThemeProvider>
     </NotificationSystem>
   );
 };
